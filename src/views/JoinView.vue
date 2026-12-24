@@ -3,7 +3,7 @@ import {
   Alert, AlertDescription, Badge, Button, Card, CardContent, CardDescription, CardHeader,
   Empty, EmptyContent, EmptyHeader, EmptyMedia,
   Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemSeparator, ItemTitle,
-  Progress, Separator, Spinner, Status,
+  Progress, RevealSwap, Separator, Spinner, Status,
 } from "@anantui/vue";
 import {
   Check, CircleAlert, Clock, FileUp, Images, Lock, RotateCcw, ShieldAlert, ShieldCheck, X,
@@ -90,6 +90,7 @@ onBeforeUnmount(() => {
       </header>
 
       <main class="flex flex-1 flex-col" aria-live="polite">
+        <RevealSwap :swap-key="phone.phase" class="flex flex-1 flex-col">
         <!-- Connecting state -->
         <section v-if="phone.phase === 'joining'" class="my-auto pb-16">
           <Card>
@@ -152,7 +153,7 @@ onBeforeUnmount(() => {
             <ItemGroup>
               <template v-for="(file, idx) in phone.outgoing" :key="file.id">
                 <ItemSeparator v-if="idx > 0" />
-                <Item size="sm" class="flex-col items-stretch rounded-none border-0" :data-status="file.status">
+                <Item size="sm" class="animate-enter-up flex-col items-stretch rounded-none border-0" :data-status="file.status">
                   <div class="flex items-center gap-2.5">
                     <ItemContent>
                       <ItemTitle class="w-full truncate">{{ file.name }}</ItemTitle>
@@ -244,6 +245,7 @@ onBeforeUnmount(() => {
             </CardContent>
           </Card>
         </section>
+        </RevealSwap>
       </main>
     </div>
   </div>

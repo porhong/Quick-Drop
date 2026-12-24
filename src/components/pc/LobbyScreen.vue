@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {
-  Alert, AlertDescription, AlertTitle, Badge, Button, Separator, Spinner, Status,
+  Alert, AlertDescription, AlertTitle, Badge, Button, Reveal, Separator, Spinner, Status,
 } from "@anantui/vue";
 import { Clock, Lock, ShieldAlert, ShieldCheck, Trash2, UserX } from "@lucide/vue";
 import { computed } from "vue";
@@ -51,7 +51,7 @@ const errorBody = computed(() =>
     <main
       class="relative z-10 mx-auto grid w-full max-w-7xl flex-1 items-center gap-12 px-6 pb-14 lg:grid-cols-[1fr_minmax(0,min(32rem,64dvh))] lg:gap-20 lg:px-12"
     >
-      <div class="max-w-xl">
+      <div class="animate-anant-rise max-w-xl">
         <Status
           v-if="waiting"
           variant="badge"
@@ -73,7 +73,8 @@ const errorBody = computed(() =>
             <li
               v-for="step in 3"
               :key="step"
-              class="flex items-center gap-4 rounded-lg border border-white/12 bg-white/5 px-4 py-3"
+              class="animate-enter-up flex items-center gap-4 rounded-lg border border-white/12 bg-white/5 px-4 py-3"
+              :style="{ animationDelay: `${(step - 1) * 60}ms` }"
             >
               <Badge variant="outline" class="size-7 rounded-full border-white/25 bg-white/10 p-0 text-white tabular-nums">
                 {{ step }}
@@ -148,17 +149,19 @@ const errorBody = computed(() =>
         </Alert>
       </div>
 
-      <div class="mx-auto w-full max-w-md lg:max-w-none">
+      <div class="animate-anant-rise mx-auto w-full max-w-md [animation-delay:80ms] lg:max-w-none">
         <div class="rounded-2xl border border-white/12 bg-white/5 p-4 shadow-dialog sm:p-5">
-          <QrTile :url="pc.qr?.url" :remaining="left / 300_000">
-            <Spinner v-if="waiting || pc.phase === 'starting'" class="size-8 text-white" />
-            <div v-else class="flex max-w-48 flex-col items-center gap-3 text-center">
-              <span class="flex size-12 items-center justify-center rounded-full border border-white/15 bg-white/10">
-                <Lock class="size-5 text-white/75" aria-hidden="true" />
-              </span>
-              <p class="text-sm leading-relaxed text-white/70">{{ t("ready.placeholder") }}</p>
-            </div>
-          </QrTile>
+          <Reveal :reveal-key="pc.qr?.url ?? pc.phase">
+            <QrTile :url="pc.qr?.url" :remaining="left / 300_000">
+              <Spinner v-if="waiting || pc.phase === 'starting'" class="size-8 text-white" />
+              <div v-else class="flex max-w-48 flex-col items-center gap-3 text-center">
+                <span class="flex size-12 items-center justify-center rounded-full border border-white/15 bg-white/10">
+                  <Lock class="size-5 text-white/75" aria-hidden="true" />
+                </span>
+                <p class="text-sm leading-relaxed text-white/70">{{ t("ready.placeholder") }}</p>
+              </div>
+            </QrTile>
+          </Reveal>
 
           <div class="mt-4 flex min-h-7 items-center justify-center gap-2 text-center text-sm font-medium text-white/80 tabular-nums">
             <template v-if="waiting">

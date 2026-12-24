@@ -5,7 +5,7 @@ import {
   AlertTitle, Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle,
   Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle,
   Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemSeparator, ItemTitle,
-  Separator, Status, Tooltip, TooltipContent, TooltipTrigger,
+  Reveal, Separator, Status, Tooltip, TooltipContent, TooltipTrigger,
 } from "@anantui/vue";
 import { CircleAlert, Clock, Download, Lock, ShieldAlert, ShieldCheck, Upload } from "@lucide/vue";
 import { computed, ref } from "vue";
@@ -47,7 +47,7 @@ async function save(file: ReceivedFile) {
 
 <template>
   <div class="flex min-h-dvh flex-col bg-background">
-    <header class="sticky top-0 z-10 border-b bg-card/95 backdrop-blur-sm">
+    <header class="animate-drop-in sticky top-0 z-10 border-b bg-card/95 backdrop-blur-sm">
       <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-3 px-6 py-3 lg:px-12">
         <div class="mr-auto flex items-center gap-3">
           <AppLogo class="text-navy" />
@@ -124,61 +124,63 @@ async function save(file: ReceivedFile) {
           </Alert>
         </div>
 
-        <Card v-if="pc.files.length" size="sm" class="mt-5 overflow-hidden">
-          <ItemGroup aria-live="polite">
-            <template v-for="(file, idx) in pc.files" :key="file.id">
-              <ItemSeparator v-if="idx > 0" />
-              <Item size="sm" class="rounded-none border-0">
-                <button
-                  type="button"
-                  class="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-md text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                  :aria-label="t('active.openFile', { name: file.name })"
-                  @click="previewId = file.id"
-                >
-                  <ItemMedia variant="icon">
-                    <component :is="fileIcon(file.name)" class="text-primary" aria-hidden="true" />
-                  </ItemMedia>
-                  <ItemContent>
-                    <ItemTitle class="w-full truncate">{{ file.name }}</ItemTitle>
-                    <ItemDescription class="tabular-nums">{{ formatSize(file.size) }}</ItemDescription>
-                  </ItemContent>
-                </button>
+        <Reveal as-child :reveal-key="pc.files.length > 0 ? 'list' : 'empty'">
+          <Card v-if="pc.files.length" size="sm" class="mt-5 overflow-hidden">
+            <ItemGroup aria-live="polite">
+              <template v-for="(file, idx) in pc.files" :key="file.id">
+                <ItemSeparator v-if="idx > 0" />
+                <Item size="sm" class="animate-enter-up rounded-none border-0">
+                  <button
+                    type="button"
+                    class="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-md text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                    :aria-label="t('active.openFile', { name: file.name })"
+                    @click="previewId = file.id"
+                  >
+                    <ItemMedia variant="icon">
+                      <component :is="fileIcon(file.name)" class="text-primary" aria-hidden="true" />
+                    </ItemMedia>
+                    <ItemContent>
+                      <ItemTitle class="w-full truncate">{{ file.name }}</ItemTitle>
+                      <ItemDescription class="tabular-nums">{{ formatSize(file.size) }}</ItemDescription>
+                    </ItemContent>
+                  </button>
 
-                <ItemActions>
-                  <Tooltip>
-                    <TooltipTrigger as-child>
-                      <Button
-                        variant="secondary"
-                        size="icon"
-                        :loading="saving.has(file.id)"
-                        :aria-label="t('active.downloadFile', { name: file.name })"
-                        @click="save(file)"
-                      >
-                        <Download aria-hidden="true" />
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent>{{ t("active.download") }}</TooltipContent>
-                  </Tooltip>
-                </ItemActions>
-              </Item>
-            </template>
-          </ItemGroup>
-        </Card>
+                  <ItemActions>
+                    <Tooltip>
+                      <TooltipTrigger as-child>
+                        <Button
+                          variant="secondary"
+                          size="icon"
+                          :loading="saving.has(file.id)"
+                          :aria-label="t('active.downloadFile', { name: file.name })"
+                          @click="save(file)"
+                        >
+                          <Download aria-hidden="true" />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>{{ t("active.download") }}</TooltipContent>
+                    </Tooltip>
+                  </ItemActions>
+                </Item>
+              </template>
+            </ItemGroup>
+          </Card>
 
-        <Card v-else class="mt-5">
-          <Empty>
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <Upload aria-hidden="true" />
-              </EmptyMedia>
-              <EmptyTitle>{{ t("active.emptyTitle") }}</EmptyTitle>
-              <EmptyDescription>{{ t("active.emptyBody") }}</EmptyDescription>
-            </EmptyHeader>
-          </Empty>
-        </Card>
+          <Card v-else class="mt-5">
+            <Empty>
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <Upload aria-hidden="true" />
+                </EmptyMedia>
+                <EmptyTitle>{{ t("active.emptyTitle") }}</EmptyTitle>
+                <EmptyDescription>{{ t("active.emptyBody") }}</EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          </Card>
+        </Reveal>
       </main>
 
-      <aside class="lg:sticky lg:top-24">
+      <aside class="animate-fade-in lg:sticky lg:top-24">
         <Card>
           <CardHeader>
             <CardTitle>{{ t("active.addPhone") }}</CardTitle>
@@ -187,7 +189,9 @@ async function save(file: ReceivedFile) {
             </CardDescription>
           </CardHeader>
           <CardContent v-if="pc.qr" class="space-y-4">
-            <QrTile :url="pc.qr.url" :remaining="qrLeft / 300_000" />
+            <Reveal :reveal-key="pc.qr.url">
+              <QrTile :url="pc.qr.url" :remaining="qrLeft / 300_000" />
+            </Reveal>
             <div class="flex items-center justify-center gap-1.5 text-center text-xs font-medium text-muted-foreground tabular-nums">
               <Clock class="size-3.5" aria-hidden="true" />
               <span>
