@@ -3,10 +3,10 @@ import type en from "./en";
 const km: typeof en = {
   language: "ភាសា",
   security: {
-    badge: "អ៊ិនគ្រីបពីដើមដល់ចប់",
+    badge: "អ៊ិនគ្រីបការពារកង់ទិច",
     noAccount: "មិនចាំបាច់គណនី ឬខ្សែទេ",
     autoDelete: "លុបចោលពេលបញ្ចប់វគ្គ",
-    privateNote: "អ៊ិនគ្រីបក្នុងកម្មវិធីរុករកមុនពេលផ្ញើ",
+    privateNote: "ការពារដោយ X-Wing (ML-KEM-768 + X25519) និង AES-256-GCM",
   },
   ready: {
     title: "បង្ហាញឯកសារពីទូរសព្ទរបស់អ្នកនៅលើអេក្រង់នេះ",
@@ -116,6 +116,7 @@ const km: typeof en = {
       too_large: "ធំជាង {size} MB",
       unreadable: "ទូរសព្ទមិនអាចអានឯកសារនេះបានទេ",
       session_limit: "ឯកសារក្នុងវគ្គដល់កំណត់ហើយ",
+      storage_busy: "កន្លែងផ្ទុកពេញហើយ។ សូមព្យាយាមម្តងទៀតក្នុងពេលបន្តិចទៀត",
       network: "ដាច់ការតភ្ជាប់",
       other: "មិនបានផ្ញើ",
     },

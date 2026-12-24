@@ -1,10 +1,10 @@
 export default {
   language: "Language",
   security: {
-    badge: "End-to-end encrypted",
+    badge: "Post-quantum encrypted",
     noAccount: "No account or cable needed",
     autoDelete: "Deleted when session ends",
-    privateNote: "Encrypted in your browser before transfer",
+    privateNote: "Post-quantum X-Wing (ML-KEM-768 + X25519) & AES-256-GCM",
   },
   ready: {
     title: "Show files from your phone on this screen",
@@ -114,6 +114,7 @@ export default {
       too_large: "Larger than {size} MB",
       unreadable: "The phone could not read this file",
       session_limit: "The session’s file limit is reached",
+      storage_busy: "Storage is full. Try again in a few minutes",
       network: "Connection lost",
       other: "Not sent",
     },

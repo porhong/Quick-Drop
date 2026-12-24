@@ -214,32 +214,33 @@ const bar = "text-white/85 hover:bg-white/10 hover:text-white hover:shadow-none"
         <Spinner class="size-8 rounded-full bg-black/60 p-1 text-white" />
       </div>
       <div v-if="passwordState !== 'none'" class="absolute inset-0 flex items-center justify-center bg-black/50 p-6 backdrop-blur-xs">
-        <Card class="w-full max-w-sm shadow-dialog">
-          <CardHeader class="gap-2 pb-0">
-            <div class="flex size-10 items-center justify-center rounded-lg bg-accent text-primary ring-1 ring-primary/15">
+        <Card class="w-full max-w-sm">
+          <CardHeader>
+            <div class="mb-1 flex size-10 items-center justify-center rounded-lg border bg-muted text-foreground">
               <Lock class="size-5" aria-hidden="true" />
             </div>
-            <CardTitle class="text-xl tracking-tight">{{ t("preview.passwordTitle") }}</CardTitle>
+            <CardTitle>{{ t("preview.passwordTitle") }}</CardTitle>
             <CardDescription>{{ t("preview.passwordBody") }}</CardDescription>
           </CardHeader>
           <CardContent>
             <!-- @submit.prevent handles this in the page; the policy blocks real form posts. -->
-            <form @submit.prevent="sendPassword">
-              <Label for="pdf-password">{{ t("preview.passwordLabel") }}</Label>
-              <!-- AnantUI's Input has no v-model yet, so bind the native value. -->
-              <Input
-                id="pdf-password"
-                :value="password"
-                type="password"
-                autocomplete="off"
-                class="mt-2"
-                :aria-invalid="passwordState === 'wrong'"
-                @input="password = ($event.target as HTMLInputElement).value"
-              />
-              <Alert v-if="passwordState === 'wrong'" variant="destructive" class="mt-3 py-2.5">
+            <form class="space-y-4" @submit.prevent="sendPassword">
+              <div class="space-y-2">
+                <Label for="pdf-password">{{ t("preview.passwordLabel") }}</Label>
+                <!-- AnantUI's Input has no v-model yet, so bind the native value. -->
+                <Input
+                  id="pdf-password"
+                  :value="password"
+                  type="password"
+                  autocomplete="off"
+                  :aria-invalid="passwordState === 'wrong'"
+                  @input="password = ($event.target as HTMLInputElement).value"
+                />
+              </div>
+              <Alert v-if="passwordState === 'wrong'" variant="destructive">
                 <AlertDescription>{{ t("preview.passwordWrong") }}</AlertDescription>
               </Alert>
-              <Button type="submit" class="mt-5 w-full" :disabled="!password">{{ t("preview.passwordOpen") }}</Button>
+              <Button type="submit" class="w-full" :disabled="!password">{{ t("preview.passwordOpen") }}</Button>
             </form>
           </CardContent>
         </Card>
