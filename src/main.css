@@ -1,0 +1,35 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "@anantui/tokens/anant.css";
+@import "@anantui/tokens/theme.css";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/noto-sans-khmer";
+
+/* Let Tailwind see the classes shipped inside the package. */
+@source "../node_modules/@anantui/vue/dist";
+
+:root {
+  /* AnantUI's muted gray is 3.7:1 on the canvas; this passes WCAG AA for small text. */
+  --muted-foreground: #5c5f69;
+}
+
+@layer base {
+  body {
+    min-height: 100dvh;
+    font-family: "Inter Variable", "Noto Sans Khmer Variable", system-ui, sans-serif;
+  }
+
+  /* Khmer stacks marks above and below the line and needs the room. */
+  :lang(km) :is(h1, h2, p, li, button, span) {
+    line-height: 1.7;
+    letter-spacing: normal;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition-duration: 0.01ms !important;
+  }
+}
