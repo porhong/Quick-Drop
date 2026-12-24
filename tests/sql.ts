@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -12,17 +12,42 @@ export function localSql(query: string): string {
   ).trim();
 }
 
+const LOCK = join(tmpdir(), "quick-drop-sql.lock");
+
+/**
+ * Each CLI query resets the password of one shared temporary login, so two at once
+ * lock each other out. The folder makes test processes take turns.
+ */
+function takeTurns<T>(work: () => T): T {
+  for (const deadline = Date.now() + 90_000; ; ) {
+    try {
+      mkdirSync(LOCK);
+      break;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "EEXIST" || Date.now() > deadline) throw error;
+      const age = Date.now() - (statSync(LOCK, { throwIfNoEntry: false })?.mtimeMs ?? Date.now());
+      if (age > 60_000) rmSync(LOCK, { recursive: true, force: true }); // Left by a stopped run.
+      else Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
+    }
+  }
+  try {
+    return work();
+  } finally {
+    rmdirSync(LOCK);
+  }
+}
+
 /** The same on the linked project, through the CLI's own login. Prints values as psql does. */
 export function remoteSql(query: string): string {
   const folder = mkdtempSync(join(tmpdir(), "quick-drop-"));
   const file = join(folder, "query.sql");
   writeFileSync(file, query);
   try {
-    const output = execFileSync(
+    const output = takeTurns(() => execFileSync(
       "supabase",
       ["db", "query", "--linked", "--agent", "yes", "-o", "json", "--file", `"${file}"`],
-      { encoding: "utf8", shell: true, stdio: ["ignore", "pipe", "pipe"] },
-    );
+      { encoding: "utf8", shell: true, stdio: ["ignore", "pipe", "pipe"], timeout: 50_000 },
+    ));
     const { rows } = JSON.parse(output.slice(output.indexOf("{"))) as { rows: Record<string, unknown>[] | null };
     const print = (value: unknown) =>
       value === null ? "" : typeof value === "boolean" ? (value ? "t" : "f")

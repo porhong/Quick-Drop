@@ -70,6 +70,6 @@ The HEIC converter, `heic-to`, is LGPL-3.0.
 
 ## Tests on the real project
 
-Sign the CLI in to the account that owns the linked project, then run `npm run test:db:remote` and `npm run test:e2e:remote`. They need no secret key, only touch sessions they start, and use about 50 anonymous sign-ins, so raise that rate limit first. Turnstile must be off while they run.
+Sign the CLI in to the account that owns the linked project, then run `npm run test:db:remote` and `npm run test:e2e:remote`. They need no secret key, only touch sessions they start, and use about 50 anonymous sign-ins, so raise that rate limit first. Turnstile must be off while they run. Set `QUICK_DROP_URL` to test a deployed address in the browser.
 
 Supabase's CDN keeps a copy of each download per login and address. The app uses a one-time address for every download, so access ends with the session. Only the PC that already downloaded a file could repeat its exact old request, and it would get encrypted data.
