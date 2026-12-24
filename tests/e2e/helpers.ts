@@ -1,17 +1,19 @@
-import { execFileSync } from "node:child_process";
 import {
   test as base, chromium, devices, expect, webkit, type Browser, type BrowserContext, type Page,
 } from "@playwright/test";
 import jsQR from "jsqr";
 import { PNG } from "pngjs";
+import { localSql, remoteSql } from "../sql";
 
-export function sql(query: string): string {
-  return execFileSync(
-    "docker",
-    ["exec", "-i", "supabase_db_Quick-Drop", "psql", "-U", "postgres", "-qtA", "-v", "ON_ERROR_STOP=1"],
-    { input: query, encoding: "utf8" },
-  ).trim();
-}
+export const sql = process.env.QUICK_DROP_REMOTE ? remoteSql : localSql;
+
+const sessions = new WeakMap<Page, string>();
+/** The session this PC page started, so queries never touch anyone else's. */
+export const sessionOf = (pc: Page): string => {
+  const id = sessions.get(pc);
+  if (!id) throw new Error("this page has not started a session");
+  return id;
+};
 
 /** Reads the code from the pixels on screen, as a phone camera does. */
 export async function scan(pc: Page): Promise<string> {
@@ -68,7 +70,10 @@ function watch(page: Page, logs: string[]) {
 
 export async function startSession(pc: Page): Promise<string> {
   await pc.goto("/");
+  const started = pc.waitForResponse(/\/rpc\/start_session/);
   await pc.getByRole("button", { name: "Start session" }).click();
+  const body = await (await started).json();
+  sessions.set(pc, (Array.isArray(body) ? body[0] : body).session_id);
   return scan(pc);
 }
 

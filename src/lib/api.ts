@@ -125,10 +125,14 @@ export async function listReadyFiles(sessionId: string): Promise<FileRow[]> {
   return data as FileRow[];
 }
 
+/**
+ * Supabase's CDN keeps a copy per login and address, and serves it without asking the
+ * access rules again. A one-time address makes every download go through the rules.
+ */
 export async function downloadCiphertext(path: string): Promise<Blob> {
   const { data, error } = await supabase.storage
     .from(BUCKET)
-    .download(path, {}, { cache: "no-store" });
+    .download(path, { cacheNonce: crypto.randomUUID() }, { cache: "no-store" });
   if (error) throw new AppError("network");
   return data;
 }

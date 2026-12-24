@@ -46,6 +46,8 @@
     "typecheck": "vue-tsc --noEmit",
     "test": "vitest run tests/unit",
     "test:db": "vitest run tests/db",
-    "test:e2e": "playwright test"
+    "test:db:remote": "vitest run tests/db --mode remote --testTimeout 120000 --hookTimeout 60000",
+    "test:e2e": "playwright test",
+    "test:e2e:remote": "playwright test --config playwright.remote.config.ts"
   }
 }

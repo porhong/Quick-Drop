@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
-import { connect, expect, scan, sql, startSession, test } from "./helpers";
+import { connect, expect, scan, sessionOf, sql, startSession, test } from "./helpers";
 
 const fixture = (name: string, as = name) => ({
   name: as,
@@ -75,7 +75,9 @@ test("sends, previews and downloads each kind of file", async ({ pc, newPhone, l
   const storage = await Promise.all(
     [pc, phone].map((page) => page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }]))),
   );
-  const server = sql("select json_agg(f) from files f") + sql("select json_agg(o) from storage.objects o");
+  const server = sql(`select json_agg(f) from files f where session_id = '${sessionOf(pc)}'`)
+    + sql(`select json_agg(o) from storage.objects o where name like '${sessionOf(pc)}/%'`);
+  expect(server).toContain(sessionOf(pc));
   for (const secret of secrets) {
     expect(logs.join("\n")).not.toContain(secret);
     expect(storage.join("\n")).not.toContain(secret);
@@ -107,7 +109,7 @@ test("resumes a 45 MB upload after the connection drops", async ({ pc, newPhone 
   await phone.context().setOffline(true);
   await expect(phone.getByText("Connection lost")).toBeVisible({ timeout: 60_000 });
   await phone.context().setOffline(false);
-  await expect(phone.locator('[data-status="done"]')).toHaveCount(1, { timeout: 90_000 });
+  await expect(phone.locator('[data-status="done"]')).toHaveCount(1, { timeout: 180_000 });
   // 45 MB is 8 parts of 6 MB, the first sent on creation. Starting over would need far more.
   expect(patches).toBeLessThan(13);
 
@@ -147,11 +149,11 @@ test("replaces the code when it expires", async ({ pc }) => {
 
 test("the phone stops if the PC public key was replaced", async ({ pc, newPhone }) => {
   const url = await startSession(pc);
-  sql("update sessions set public_key = translate(public_key, 'AB', 'BA') where closed_at is null");
+  sql(`update sessions set public_key = translate(public_key, 'AB', 'BA') where id = '${sessionOf(pc)}'`);
   const phone = await newPhone();
   await phone.goto(url);
   await expect(phone.getByRole("heading", { name: "Security check failed" })).toBeVisible();
-  expect(sql("select count(*) from session_members where session_id = (select id from sessions order by created_at desc limit 1) and kem_ciphertext is not null")).toBe("0");
+  expect(sql(`select count(*) from session_members where session_id = '${sessionOf(pc)}' and kem_ciphertext is not null`)).toBe("0");
 });
 
 test("the PC blocks a phone that does not know the QR secret", async ({ pc, newPhone }) => {
@@ -160,7 +162,7 @@ test("the PC blocks a phone that does not know the QR secret", async ({ pc, newP
   await phone.goto(url.replace(/s=[^&]+/, `s=${randomBytes(32).toString("base64url")}`));
   await expect(pc.getByText("A phone was blocked", { exact: false })).toBeVisible();
   await expect(phone.getByRole("heading", { name: "Connecting securely" })).toBeVisible();
-  expect(sql("select count(*) from session_members where session_id = (select id from sessions order by created_at desc limit 1) and confirmed_at is not null")).toBe("0");
+  expect(sql(`select count(*) from session_members where session_id = '${sessionOf(pc)}' and confirmed_at is not null`)).toBe("0");
 });
 
 test("opens a password-protected PDF and pages through 200 slides", async ({ pc, newPhone }, info) => {
@@ -207,7 +209,7 @@ test("refuses files over the limit and cancels an upload", async ({ pc, newPhone
   await send(phone, [text("next.txt", "y")]);
   await expect(pc.getByRole("button", { name: "Open next.txt" })).toBeVisible();
   await expect
-    .poll(() => sql("select count(*) from files where session_id = (select id from sessions order by created_at desc limit 1) and status = 'pending'"))
+    .poll(() => sql(`select count(*) from files where session_id = '${sessionOf(pc)}' and status = 'pending'`))
     .toBe("0");
 });
 

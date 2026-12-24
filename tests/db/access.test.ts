@@ -1,25 +1,33 @@
-/** Runs against the local stack: `supabase start`, then `npm run test:db`. */
+/**
+ * `npm run test:db` uses the local stack (`supabase start`).
+ * `npm run test:db:remote` uses the linked project, and needs no secret key.
+ */
 import { execFileSync } from "node:child_process";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { randomBytes, sha256, toBase64Url, toHex } from "../../src/crypto/bytes";
+import { assertLinkedTo, localSql, remoteSql } from "../sql";
 
-const status = JSON.parse(
-  execFileSync("supabase", ["status", "-o", "json"], {
-    encoding: "utf8", shell: process.platform === "win32", stdio: ["ignore", "pipe", "ignore"],
-  }),
-) as { API_URL: string; PUBLISHABLE_KEY: string; SECRET_KEY: string };
-if (!/127\.0\.0\.1|localhost/.test(status.API_URL)) throw new Error("local stack only");
+const remote = import.meta.env.MODE === "remote";
+const sql = remote ? remoteSql : localSql;
 
+interface Target { API_URL: string; PUBLISHABLE_KEY: string; SECRET_KEY?: string }
+function target(): Target {
+  if (remote) {
+    const { VITE_SUPABASE_URL: url, VITE_SUPABASE_PUBLISHABLE_KEY: key } = import.meta.env;
+    assertLinkedTo(url);
+    return { API_URL: url, PUBLISHABLE_KEY: key };
+  }
+  const local = JSON.parse(
+    execFileSync("supabase", ["status", "-o", "json"], {
+      encoding: "utf8", shell: process.platform === "win32", stdio: ["ignore", "pipe", "ignore"],
+    }),
+  ) as Target;
+  if (!/127\.0\.0\.1|localhost/.test(local.API_URL)) throw new Error("local stack only");
+  return local;
+}
+const status = target();
 const options = { auth: { persistSession: false, autoRefreshToken: false } };
-const admin = createClient(status.API_URL, status.SECRET_KEY, options);
-
-const sql = (query: string) =>
-  execFileSync(
-    "docker",
-    ["exec", "-i", "supabase_db_Quick-Drop", "psql", "-U", "postgres", "-qtA", "-v", "ON_ERROR_STOP=1"],
-    { input: query, encoding: "utf8" },
-  ).trim();
 
 async function user(): Promise<SupabaseClient> {
   const client = createClient(status.API_URL, status.PUBLISHABLE_KEY, options);
@@ -61,6 +69,10 @@ const put = (client: SupabaseClient, path: string, size = 32) =>
   client.storage.from("drops").upload(path, new Blob([randomBytes(size)]), {
     contentType: "application/octet-stream",
   });
+
+/** Downloads as the app does: a one-time address, so the CDN cannot answer from its copy. */
+const get = (client: SupabaseClient, path: string) =>
+  client.storage.from("drops").download(path, { cacheNonce: crypto.randomUUID() });
 
 let pc: SupabaseClient, phone: SupabaseClient, stranger: SupabaseClient, session: string;
 beforeAll(async () => {
@@ -155,10 +167,10 @@ describe("reading and writing", () => {
     const file = await reserve(phone, member);
     expect((await put(phone, file.path)).error).toBeNull();
     await rpc(phone, "complete_file", { p_file_id: file.id });
-    expect((await pc.storage.from("drops").download(file.path)).error).toBeNull();
+    expect((await get(pc, file.path)).error).toBeNull();
 
     await rpc(pc, "end_session", { p_session_id: session });
-    expect((await pc.storage.from("drops").download(file.path)).error).not.toBeNull();
+    expect((await get(pc, file.path)).error).not.toBeNull();
     expect((await put(phone, pending.path)).error).not.toBeNull();
     await expect(reserve(phone, member)).rejects.toThrow("session_closed");
     expect(await count(pc, "files")).toBe(0);
@@ -199,7 +211,7 @@ describe("files", () => {
     const file = await reserve(phone, member);
     await put(phone, file.path);
     const blocked = async (client: SupabaseClient) =>
-      (await client.storage.from("drops").download(file.path)).error !== null;
+      (await get(client, file.path)).error !== null;
     expect(await blocked(pc)).toBe(true);
     await rpc(phone, "complete_file", { p_file_id: file.id });
     expect(await blocked(pc)).toBe(false);
@@ -234,9 +246,27 @@ describe("files", () => {
 });
 
 describe("cleanup", () => {
-  const run = () =>
-    fetch(`${status.API_URL}/functions/v1/cleanup`, { method: "POST", headers: { apikey: status.SECRET_KEY } });
-  const stored = async (id: string) => (await admin.storage.from("drops").list(id)).data!.length;
+  /** On the real project the database makes the call, so the key never leaves Vault. */
+  async function run(): Promise<{ status: number }> {
+    if (!remote) {
+      return fetch(`${status.API_URL}/functions/v1/cleanup`, {
+        method: "POST", headers: { apikey: status.SECRET_KEY! },
+      });
+    }
+    const id = sql(`select net.http_post(
+      url := (select decrypted_secret from vault.decrypted_secrets where name = 'project_url') || '/functions/v1/cleanup',
+      headers := jsonb_build_object('Content-Type', 'application/json',
+        'apikey', (select decrypted_secret from vault.decrypted_secrets where name = 'cleanup_key')),
+      body := '{}'::jsonb, timeout_milliseconds := 30000)`);
+    for (let i = 0; i < 15; i++) {
+      const code = sql(`select status_code from net._http_response where id = ${Number(id)}`);
+      if (code) return { status: Number(code) };
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
+    throw new Error("the cleanup call got no response");
+  }
+  const stored = (id: string) =>
+    Number(sql(`select count(*) from storage.objects where bucket_id = 'drops' and name like '${id}/%'`));
 
   it("refuses callers without the secret key", async () => {
     const response = await fetch(`${status.API_URL}/functions/v1/cleanup`, {
@@ -251,12 +281,12 @@ describe("cleanup", () => {
     const otherSession = await startSession(other);
     const otherMember = await joinConfirmed(other, stranger, otherSession);
     await put(stranger, (await reserve(stranger, otherMember)).path);
-    expect(await stored(session)).toBe(20);
+    expect(stored(session)).toBe(20);
 
     await rpc(pc, "end_session", { p_session_id: session });
     expect((await run()).status).toBe(200);
-    expect(await stored(session)).toBe(0);
-    expect(await stored(otherSession)).toBe(1);
+    expect(stored(session)).toBe(0);
+    expect(stored(otherSession)).toBe(1);
     const rows = () => sql(`select count(*) from sessions where id = '${session}'`);
     expect(rows()).toBe("1");
 
@@ -269,7 +299,7 @@ describe("cleanup", () => {
     const member = await joinConfirmed(pc, phone, session);
     await put(phone, (await reserve(phone, member)).path);
     sql(`update sessions set closed_at = now() - interval '11 minutes' where id = '${session}'`);
-    expect(await rpc(admin, "cleanup_delete_session", { p_session_id: session })).toBe(false);
+    expect(sql(`select public.cleanup_delete_session('${session}')`)).toBe("f");
     await run();
     expect(sql(`select count(*) from sessions where id = '${session}'`)).toBe("0");
   });
