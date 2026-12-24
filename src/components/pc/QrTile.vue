@@ -22,15 +22,15 @@ const qr = computed(() => {
 
 <template>
   <div
-    class="relative aspect-square w-full rounded-[7%] p-[8%]"
-    :class="qr ? 'bg-white' : 'bg-white/5'"
+    class="relative aspect-square w-full rounded-[7%] p-[8%] transition-colors"
+    :class="qr ? 'bg-white shadow-card' : 'bg-white/5'"
   >
     <svg class="absolute inset-0 size-full -scale-x-100" viewBox="0 0 100 100" aria-hidden="true">
       <rect
         x="1" y="1" width="98" height="98" rx="6.2"
         fill="none"
         stroke-width="2"
-        :class="qr ? 'stroke-[#e3e4e8]' : 'stroke-white/25'"
+        :class="qr ? 'stroke-border' : 'stroke-white/25'"
         :stroke-dasharray="qr ? undefined : '3 3'"
       />
       <rect

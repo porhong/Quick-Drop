@@ -1,5 +1,8 @@
 <script setup lang="ts">
-import { Button, Dialog, DialogContent, DialogDescription, DialogTitle, Spinner } from "@anantui/vue";
+import {
+  Button, Dialog, DialogContent, DialogDescription, DialogTitle, Spinner,
+  Tooltip, TooltipContent, TooltipTrigger,
+} from "@anantui/vue";
 import { ChevronLeft, ChevronRight, Download, Maximize, X } from "@lucide/vue";
 import { computed, defineAsyncComponent, onBeforeUnmount, ref, shallowRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
@@ -141,26 +144,51 @@ const bar = "text-white/85 hover:bg-white/10 hover:text-white hover:shadow-none"
       :show-close-button="false"
       class="inset-0 top-0 left-0 flex h-dvh max-h-none w-screen max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none bg-black p-0 text-white ring-0 sm:max-w-none"
     >
-      <header class="flex items-center gap-1 px-4 py-2">
+      <header class="flex items-center gap-1 border-b border-white/10 bg-black/80 px-4 py-2 backdrop-blur-sm">
         <DialogTitle class="min-w-0 flex-1 truncate text-base font-medium text-white">{{ file.name }}</DialogTitle>
         <DialogDescription class="mr-3 shrink-0 text-sm text-white/70 tabular-nums">
           {{ t("preview.position", { current: index + 1, total: files.length }) }}
         </DialogDescription>
-        <Button variant="ghost" size="icon-lg" :class="bar" :disabled="index <= 0" :aria-label="t('preview.previousFile')" @click="go(-1)">
-          <ChevronLeft aria-hidden="true" />
-        </Button>
-        <Button variant="ghost" size="icon-lg" :class="bar" :disabled="index >= files.length - 1" :aria-label="t('preview.nextFile')" @click="go(1)">
-          <ChevronRight aria-hidden="true" />
-        </Button>
-        <Button variant="ghost" size="icon-lg" :class="bar" :aria-label="t('preview.fullscreen')" @click="toggleFullscreen">
-          <Maximize aria-hidden="true" />
-        </Button>
-        <Button variant="ghost" size="icon-lg" :class="bar" :loading="saving" :aria-label="t('active.downloadFile', { name: file.name })" @click="save">
-          <Download aria-hidden="true" />
-        </Button>
-        <Button variant="ghost" size="icon-lg" :class="bar" :aria-label="t('preview.close')" @click="openId = null">
-          <X aria-hidden="true" />
-        </Button>
+        <Tooltip>
+          <TooltipTrigger as-child>
+            <Button variant="ghost" size="icon-lg" :class="bar" :disabled="index <= 0" :aria-label="t('preview.previousFile')" @click="go(-1)">
+              <ChevronLeft aria-hidden="true" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>{{ t("preview.previousFile") }}</TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger as-child>
+            <Button variant="ghost" size="icon-lg" :class="bar" :disabled="index >= files.length - 1" :aria-label="t('preview.nextFile')" @click="go(1)">
+              <ChevronRight aria-hidden="true" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>{{ t("preview.nextFile") }}</TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger as-child>
+            <Button variant="ghost" size="icon-lg" :class="bar" :aria-label="t('preview.fullscreen')" @click="toggleFullscreen">
+              <Maximize aria-hidden="true" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>{{ t("preview.fullscreen") }}</TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger as-child>
+            <Button variant="ghost" size="icon-lg" :class="bar" :loading="saving" :aria-label="t('active.downloadFile', { name: file.name })" @click="save">
+              <Download aria-hidden="true" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>{{ t("active.download") }}</TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger as-child>
+            <Button variant="ghost" size="icon-lg" :class="bar" :aria-label="t('preview.close')" @click="openId = null">
+              <X aria-hidden="true" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>{{ t("preview.close") }}</TooltipContent>
+        </Tooltip>
       </header>
 
       <div class="relative flex min-h-0 flex-1 items-center justify-center">

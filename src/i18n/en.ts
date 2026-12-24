@@ -1,5 +1,11 @@
 export default {
   language: "Language",
+  security: {
+    badge: "End-to-end encrypted",
+    noAccount: "No account or cable needed",
+    autoDelete: "Deleted when session ends",
+    privateNote: "Encrypted in your browser before transfer",
+  },
   ready: {
     title: "Show files from your phone on this screen",
     body: "Start a session, scan the code with your phone and pick your files. No login and no cable.",

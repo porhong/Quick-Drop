@@ -2,9 +2,11 @@
 import {
   Alert, AlertDescription, AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
-  AlertTitle, Button, Empty, EmptyDescription, EmptyHeader, EmptyTitle, Status,
+  AlertTitle, Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle,
+  Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle, Separator, Status,
+  Tooltip, TooltipContent, TooltipTrigger,
 } from "@anantui/vue";
-import { Download } from "@lucide/vue";
+import { CircleAlert, Clock, Download, Lock, ShieldAlert, ShieldCheck, Upload } from "@lucide/vue";
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { errorCode } from "../../lib/errors";
@@ -43,20 +45,38 @@ async function save(file: ReceivedFile) {
 </script>
 
 <template>
-  <div class="min-h-dvh bg-background">
-    <header class="border-b bg-card">
-      <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-3 px-6 py-3 lg:px-12">
-        <AppLogo class="mr-auto text-navy" />
-        <Status :tone="pc.connected ? 'success' : 'warning'">
+  <div class="flex min-h-dvh flex-col bg-background">
+    <header class="sticky top-0 z-10 border-b bg-card/95 backdrop-blur-sm">
+      <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-3 px-6 py-3 lg:px-12">
+        <div class="mr-auto flex items-center gap-3">
+          <AppLogo class="text-navy" />
+          <Separator orientation="vertical" class="hidden h-5 md:block" />
+          <Badge variant="success" class="hidden md:inline-flex">
+            <ShieldCheck class="size-3.5" aria-hidden="true" />
+            {{ t("security.badge") }}
+          </Badge>
+        </div>
+
+        <Status
+          variant="badge"
+          :tone="pc.connected ? 'success' : 'warning'"
+          :pulse="pc.connected"
+        >
           {{ pc.connected ? t("active.phones", { count: pc.phones, max: MAX_PHONES }) : t("active.reconnecting") }}
         </Status>
-        <span class="text-sm font-medium tabular-nums">
+
+        <span class="inline-flex items-center gap-1.5 rounded-md border bg-muted/50 px-2.5 py-1 text-sm font-medium text-foreground tabular-nums">
+          <Clock class="size-3.5 text-muted-foreground" aria-hidden="true" />
           {{ t("active.timeLeft", { time: formatClock(pc.expiresAt - now) }) }}
         </span>
+
+        <Separator orientation="vertical" class="hidden h-5 sm:block" />
+
         <LanguageSwitch />
+
         <AlertDialog>
           <AlertDialogTrigger as-child>
-            <Button variant="secondary">{{ t("active.end") }}</Button>
+            <Button variant="secondary" size="sm">{{ t("active.end") }}</Button>
           </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>
@@ -74,69 +94,111 @@ async function save(file: ReceivedFile) {
       </div>
     </header>
 
-    <div class="mx-auto grid max-w-7xl items-start gap-10 px-6 py-10 lg:grid-cols-[1fr_15rem] lg:gap-16 lg:px-12">
+    <div class="mx-auto grid w-full max-w-7xl flex-1 items-start gap-8 px-6 py-8 lg:grid-cols-[1fr_17.5rem] lg:gap-12 lg:px-12">
       <main>
-        <h1 class="text-3xl font-semibold tracking-tight">{{ t("active.files") }}</h1>
+        <div class="flex items-center gap-3">
+          <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl">{{ t("active.files") }}</h1>
+          <Badge v-if="pc.files.length" variant="secondary" class="tabular-nums">
+            {{ pc.files.length }}
+          </Badge>
+        </div>
 
-        <div class="mt-5 space-y-3 empty:hidden">
+        <div class="mt-4 space-y-3 empty:hidden">
           <Alert v-if="pc.blockedPhone" variant="destructive">
+            <ShieldAlert aria-hidden="true" />
             <AlertTitle>{{ t("active.blockedTitle") }}</AlertTitle>
             <AlertDescription>{{ t("active.blockedBody") }}</AlertDescription>
           </Alert>
           <Alert v-if="pc.damagedFiles" variant="destructive">
+            <ShieldAlert aria-hidden="true" />
             <AlertDescription>{{ t("active.damaged", pc.damagedFiles) }}</AlertDescription>
           </Alert>
           <Alert v-if="saveError" variant="destructive">
+            <CircleAlert aria-hidden="true" />
             <AlertDescription>{{ saveError }}</AlertDescription>
           </Alert>
           <Alert v-if="pc.error" variant="destructive">
+            <CircleAlert aria-hidden="true" />
             <AlertDescription>{{ t("errors.network") }}. {{ t("errors.networkBody") }}</AlertDescription>
           </Alert>
         </div>
 
-        <ul v-if="pc.files.length" class="mt-5 divide-y border-y" aria-live="polite">
-          <li v-for="file in pc.files" :key="file.id" class="flex items-center gap-3 py-2">
-            <button
-              type="button"
-              class="flex min-w-0 flex-1 cursor-pointer items-center gap-4 rounded-md px-3 py-3 text-left outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/60"
-              :aria-label="t('active.openFile', { name: file.name })"
-              @click="previewId = file.id"
-            >
-              <component :is="fileIcon(file.name)" class="size-6 shrink-0 text-primary" aria-hidden="true" />
-              <span class="min-w-0 flex-1 truncate text-base font-medium">{{ file.name }}</span>
-              <span class="shrink-0 text-sm text-muted-foreground tabular-nums">{{ formatSize(file.size) }}</span>
-            </button>
-            <Button
-              variant="secondary"
-              size="icon-lg"
-              :loading="saving.has(file.id)"
-              :aria-label="t('active.downloadFile', { name: file.name })"
-              @click="save(file)"
-            >
-              <Download aria-hidden="true" />
-            </Button>
-          </li>
-        </ul>
+        <Card v-if="pc.files.length" class="mt-5 gap-0 overflow-hidden p-0">
+          <ul class="divide-y divide-border" aria-live="polite">
+            <li v-for="file in pc.files" :key="file.id" class="flex items-center gap-2 px-2 py-1.5 transition-colors hover:bg-muted/40">
+              <button
+                type="button"
+                class="flex min-w-0 flex-1 cursor-pointer items-center gap-3.5 rounded-md px-2.5 py-2.5 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/60"
+                :aria-label="t('active.openFile', { name: file.name })"
+                @click="previewId = file.id"
+              >
+                <span class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent text-primary ring-1 ring-primary/10">
+                  <component :is="fileIcon(file.name)" class="size-5" aria-hidden="true" />
+                </span>
+                <span class="min-w-0 flex-1 truncate text-sm font-medium text-foreground sm:text-base">
+                  {{ file.name }}
+                </span>
+                <span class="shrink-0 text-sm text-muted-foreground tabular-nums">
+                  {{ formatSize(file.size) }}
+                </span>
+              </button>
 
-        <Empty v-else class="mt-5 border py-24">
+              <Tooltip>
+                <TooltipTrigger as-child>
+                  <Button
+                    variant="secondary"
+                    size="icon"
+                    class="shrink-0"
+                    :loading="saving.has(file.id)"
+                    :aria-label="t('active.downloadFile', { name: file.name })"
+                    @click="save(file)"
+                  >
+                    <Download aria-hidden="true" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>{{ t("active.download") }}</TooltipContent>
+              </Tooltip>
+            </li>
+          </ul>
+        </Card>
+
+        <Empty v-else class="mt-5 border border-dashed bg-card py-24 shadow-card">
           <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <Upload aria-hidden="true" />
+            </EmptyMedia>
             <EmptyTitle>{{ t("active.emptyTitle") }}</EmptyTitle>
             <EmptyDescription>{{ t("active.emptyBody") }}</EmptyDescription>
           </EmptyHeader>
         </Empty>
       </main>
 
-      <aside class="max-w-60">
-        <h2 class="text-base font-semibold">{{ t("active.addPhone") }}</h2>
-        <template v-if="pc.qr">
-          <QrTile class="mt-3" :url="pc.qr.url" :remaining="qrLeft / 300_000" />
-          <p class="mt-2 text-sm text-muted-foreground tabular-nums">
-            {{ qrLeft > 0 ? t("waiting.newCode", { time: formatClock(qrLeft) }) : t("waiting.preparing") }}
-          </p>
-        </template>
-        <p v-else class="mt-2 text-sm text-muted-foreground">
-          {{ pc.phones >= MAX_PHONES ? t("active.full", { max: MAX_PHONES }) : t("waiting.preparing") }}
-        </p>
+      <aside class="lg:sticky lg:top-24">
+        <Card class="gap-4">
+          <CardHeader class="pb-0">
+            <CardTitle class="text-base">{{ t("active.addPhone") }}</CardTitle>
+            <CardDescription v-if="!pc.qr && pc.phones >= MAX_PHONES">
+              {{ t("active.full", { max: MAX_PHONES }) }}
+            </CardDescription>
+          </CardHeader>
+          <CardContent v-if="pc.qr" class="space-y-3">
+            <QrTile :url="pc.qr.url" :remaining="qrLeft / 300_000" />
+            <div class="flex items-center justify-center gap-1.5 text-center text-xs font-medium text-muted-foreground tabular-nums">
+              <Clock class="size-3.5" aria-hidden="true" />
+              <span>
+                {{ qrLeft > 0 ? t("waiting.newCode", { time: formatClock(qrLeft) }) : t("waiting.preparing") }}
+              </span>
+            </div>
+            <Separator />
+            <p class="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">
+              <Lock class="mt-0.5 size-3.5 shrink-0 text-success" aria-hidden="true" />
+              <span>{{ t("security.privateNote") }}</span>
+            </p>
+          </CardContent>
+          <CardContent v-else-if="pc.phones < MAX_PHONES">
+            <p class="text-sm text-muted-foreground">{{ t("waiting.preparing") }}</p>
+          </CardContent>
+        </Card>
       </aside>
     </div>
 

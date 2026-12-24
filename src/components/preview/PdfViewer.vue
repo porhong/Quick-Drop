@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Button, Input, Label, Spinner } from "@anantui/vue";
-import { ChevronLeft, ChevronRight, Minus, Plus } from "@lucide/vue";
+import { Alert, AlertDescription, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input, Label, Separator, Spinner } from "@anantui/vue";
+import { ChevronLeft, ChevronRight, Lock, Minus, Plus } from "@lucide/vue";
 import {
   getDocument, GlobalWorkerOptions, PasswordResponses,
   type PDFDocumentLoadingTask, type PDFDocumentProxy, type RenderTask,
@@ -213,31 +213,40 @@ const bar = "text-white/85 hover:bg-white/10 hover:text-white hover:shadow-none"
       <div v-if="drawing && passwordState === 'none'" class="pointer-events-none fixed inset-0 flex items-center justify-center">
         <Spinner class="size-8 rounded-full bg-black/60 p-1 text-white" />
       </div>
-      <div v-if="passwordState !== 'none'" class="absolute inset-0 flex items-center justify-center p-6">
-        <!-- @submit.prevent handles this in the page; the policy blocks real form posts. -->
-        <form class="w-full max-w-sm rounded-lg bg-popover p-6 text-popover-foreground" @submit.prevent="sendPassword">
-          <h2 class="text-xl font-semibold tracking-tight">{{ t("preview.passwordTitle") }}</h2>
-          <p class="mt-1 text-sm text-muted-foreground">{{ t("preview.passwordBody") }}</p>
-          <Label for="pdf-password" class="mt-5">{{ t("preview.passwordLabel") }}</Label>
-          <!-- AnantUI's Input has no v-model yet, so bind the native value. -->
-          <Input
-            id="pdf-password"
-            :value="password"
-            type="password"
-            autocomplete="off"
-            class="mt-2"
-            :aria-invalid="passwordState === 'wrong'"
-            @input="password = ($event.target as HTMLInputElement).value"
-          />
-          <p v-if="passwordState === 'wrong'" role="alert" class="mt-2 text-sm text-destructive">
-            {{ t("preview.passwordWrong") }}
-          </p>
-          <Button type="submit" class="mt-5 w-full" :disabled="!password">{{ t("preview.passwordOpen") }}</Button>
-        </form>
+      <div v-if="passwordState !== 'none'" class="absolute inset-0 flex items-center justify-center bg-black/50 p-6 backdrop-blur-xs">
+        <Card class="w-full max-w-sm shadow-dialog">
+          <CardHeader class="gap-2 pb-0">
+            <div class="flex size-10 items-center justify-center rounded-lg bg-accent text-primary ring-1 ring-primary/15">
+              <Lock class="size-5" aria-hidden="true" />
+            </div>
+            <CardTitle class="text-xl tracking-tight">{{ t("preview.passwordTitle") }}</CardTitle>
+            <CardDescription>{{ t("preview.passwordBody") }}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <!-- @submit.prevent handles this in the page; the policy blocks real form posts. -->
+            <form @submit.prevent="sendPassword">
+              <Label for="pdf-password">{{ t("preview.passwordLabel") }}</Label>
+              <!-- AnantUI's Input has no v-model yet, so bind the native value. -->
+              <Input
+                id="pdf-password"
+                :value="password"
+                type="password"
+                autocomplete="off"
+                class="mt-2"
+                :aria-invalid="passwordState === 'wrong'"
+                @input="password = ($event.target as HTMLInputElement).value"
+              />
+              <Alert v-if="passwordState === 'wrong'" variant="destructive" class="mt-3 py-2.5">
+                <AlertDescription>{{ t("preview.passwordWrong") }}</AlertDescription>
+              </Alert>
+              <Button type="submit" class="mt-5 w-full" :disabled="!password">{{ t("preview.passwordOpen") }}</Button>
+            </form>
+          </CardContent>
+        </Card>
       </div>
     </div>
 
-    <footer v-if="pageCount" class="flex items-center justify-center gap-1 py-2">
+    <footer v-if="pageCount" class="flex items-center justify-center gap-1 border-t border-white/10 bg-black/80 py-2 backdrop-blur-sm">
       <Button variant="ghost" size="icon-lg" :class="bar" :disabled="page <= 1" :aria-label="t('preview.previousPage')" @click="turn(-1)">
         <ChevronLeft aria-hidden="true" />
       </Button>
@@ -245,7 +254,7 @@ const bar = "text-white/85 hover:bg-white/10 hover:text-white hover:shadow-none"
       <Button variant="ghost" size="icon-lg" :class="bar" :disabled="page >= pageCount" :aria-label="t('preview.nextPage')" @click="turn(1)">
         <ChevronRight aria-hidden="true" />
       </Button>
-      <span class="w-6" />
+      <Separator orientation="vertical" class="mx-2 h-5 bg-white/15" />
       <Button variant="ghost" size="icon-lg" :class="bar" :disabled="zoom === 1" :aria-label="t('preview.zoomOut')" @click="zoomStep(-1)">
         <Minus aria-hidden="true" />
       </Button>
