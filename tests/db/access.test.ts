@@ -78,7 +78,10 @@ let pc: SupabaseClient, phone: SupabaseClient, stranger: SupabaseClient, session
 beforeAll(async () => {
   [pc, phone, stranger] = await Promise.all([user(), user(), user()]);
 });
+let started = 0;
 beforeEach(async () => {
+  // A PC may start 10 sessions in 10 minutes, so change PC before that.
+  if (started++ % 7 === 6) pc = await user();
   session = await startSession(pc);
 });
 
@@ -194,6 +197,47 @@ describe("reading and writing", () => {
   });
 });
 
+describe("limits against misuse", () => {
+  it("lets one PC start 10 sessions in 10 minutes, also under parallel requests", async () => {
+    const busy = await user();
+    const results = await Promise.allSettled(Array.from({ length: 14 }, () => startSession(busy)));
+    expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(10);
+    await expect(startSession(busy)).rejects.toThrow("too_many");
+    await startSession(pc); // Others are not affected.
+  });
+  it("stops one phone from joining the same session without end", async () => {
+    for (let i = 0; i < 30; i++) await rpc(phone, "join_session", { p_token: await newToken(pc, session) });
+    await expect(rpc(phone, "join_session", { p_token: await newToken(pc, session) })).rejects.toThrow("session_full");
+  });
+  // Fills the shared total, which would block real users, so never on the real project.
+  it.skipIf(remote)("refuses files when the project's storage is full, until sessions end", async () => {
+    const full = 47_200_000;
+    const hosts = await Promise.all(Array.from({ length: 4 }, user));
+    const open: string[] = [];
+    let accepted = 0;
+    try {
+      let refused = false;
+      for (const host of hosts) {
+        const id = await startSession(host);
+        open.push(id);
+        const member = await joinConfirmed(host, phone, id);
+        for (let i = 0; i < 6 && !refused; i++) {
+          await reserve(phone, member, full).then(() => accepted++, (error: Error) => {
+            expect(error.message).toBe("storage_busy");
+            refused = true;
+          });
+        }
+      }
+      expect(refused).toBe(true);
+      expect(accepted * full).toBeLessThanOrEqual(900_000_000);
+      await rpc(hosts[0]!, "end_session", { p_session_id: open[0] });
+      await reserve(phone, await joinConfirmed(pc, phone, session), full);
+    } finally {
+      for (const [i, id] of open.entries()) await rpc(hosts[i]!, "end_session", { p_session_id: id });
+    }
+  });
+});
+
 describe("files", () => {
   let member: string;
   beforeEach(async () => {
@@ -291,9 +335,21 @@ describe("cleanup", () => {
     expect(rows()).toBe("1");
 
     sql(`update sessions set closed_at = now() - interval '11 minutes' where id = '${session}'`);
-    await run();
+    // Each run handles 50 sessions, so earlier test sessions can take a few runs.
+    for (let i = 0; i < 5 && rows() !== "0"; i++) await run();
     expect(rows()).toBe("0");
     await rpc(other, "end_session", { p_session_id: otherSession });
+  });
+  it.skipIf(remote)("deletes files first, even behind a flood of empty sessions", async () => {
+    const member = await joinConfirmed(pc, phone, session);
+    await put(phone, (await reserve(phone, member)).path);
+    await rpc(pc, "end_session", { p_session_id: session });
+    sql(`insert into sessions (pc_user_id, public_key, closed_at)
+      select pc_user_id, public_key, now() - interval '1 hour' from sessions, generate_series(1, 120)
+      where id = '${session}'`);
+    await run();
+    expect(stored(session)).toBe(0);
+    sql("delete from sessions where closed_at < now() - interval '50 minutes'");
   });
   it("keeps the row while a file is left, so the next run tries again", async () => {
     const member = await joinConfirmed(pc, phone, session);

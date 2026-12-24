@@ -5,6 +5,8 @@ export type AppErrorCode =
   | "session_full"
   | "handshake_rejected"
   | "session_limit"
+  | "storage_busy"
+  | "too_many"
   | "upload_missing"
   | "security"
   | "network";
@@ -16,6 +18,8 @@ const SERVER_CODES: readonly string[] = [
   "session_full",
   "handshake_rejected",
   "session_limit",
+  "storage_busy",
+  "too_many",
   "upload_missing",
 ];
 

@@ -16,6 +16,7 @@ const close = (pc: Page) => pc.getByRole("button", { name: "Close preview" }).cl
 /** Share of the canvas that is not white, to prove a page was really drawn. */
 const inkOn = (pc: Page) =>
   pc.locator("canvas").evaluate((canvas: HTMLCanvasElement) => {
+    if (!canvas.width) return 0; // The last page was freed and the next is still being drawn.
     const { data } = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height);
     let ink = 0;
     for (let i = 0; i < data.length; i += 4) if (data[i]! < 128) ink++;

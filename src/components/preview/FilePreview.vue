@@ -134,6 +134,11 @@ const message = computed(() => {
       return null;
   }
 });
+/** Focusing the first button would open its tooltip, which then takes the first Escape. */
+function focusPreview(event: Event) {
+  event.preventDefault();
+  (event.currentTarget as HTMLElement | null)?.focus();
+}
 const bar = "text-white/85 hover:bg-white/10 hover:text-white hover:shadow-none";
 </script>
 
@@ -142,6 +147,7 @@ const bar = "text-white/85 hover:bg-white/10 hover:text-white hover:shadow-none"
     <DialogContent
       v-if="file"
       :show-close-button="false"
+      @open-auto-focus="focusPreview"
       class="inset-0 top-0 left-0 flex h-dvh max-h-none w-screen max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none bg-black p-0 text-white ring-0 sm:max-w-none"
     >
       <header class="flex items-center gap-1 border-b border-white/10 bg-black/80 px-4 py-2 backdrop-blur-sm">
