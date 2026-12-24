@@ -73,13 +73,13 @@ const errorBody = computed(() =>
             <li
               v-for="step in 3"
               :key="step"
-              class="animate-enter-up flex items-center gap-4 rounded-lg border border-white/12 bg-white/5 px-4 py-3"
+              class="animate-enter-up flex items-start gap-4 rounded-lg border border-white/12 bg-white/5 px-4 py-3"
               :style="{ animationDelay: `${(step - 1) * 60}ms` }"
             >
-              <Badge variant="outline" class="size-7 rounded-full border-white/25 bg-white/10 p-0 text-white tabular-nums">
+              <Badge variant="outline" class="size-7 shrink-0 rounded-full border-white/25 bg-white/10 p-0 text-white tabular-nums">
                 {{ step }}
               </Badge>
-              <span>{{ t(`waiting.step${step}`) }}</span>
+              <span class="pt-0.5 leading-snug">{{ t(`waiting.step${step}`) }}</span>
             </li>
           </ol>
 
@@ -124,18 +124,24 @@ const errorBody = computed(() =>
 
           <Separator class="my-8 bg-white/15" />
 
-          <ul class="grid gap-3 text-sm text-white/80 sm:grid-cols-3">
-            <li class="flex items-center gap-2">
-              <ShieldCheck class="size-4 shrink-0 text-white/90" aria-hidden="true" />
-              <span>{{ t("security.badge") }}</span>
+          <ul class="grid gap-5 text-sm text-white/80 sm:grid-cols-3 sm:gap-6">
+            <li class="flex items-start gap-3 sm:flex-col sm:gap-2.5">
+              <span class="flex size-8 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/8 text-white/90">
+                <ShieldCheck class="size-4" aria-hidden="true" />
+              </span>
+              <span class="leading-snug text-pretty">{{ t("security.badge") }}</span>
             </li>
-            <li class="flex items-center gap-2">
-              <UserX class="size-4 shrink-0 text-white/90" aria-hidden="true" />
-              <span>{{ t("security.noAccount") }}</span>
+            <li class="flex items-start gap-3 sm:flex-col sm:gap-2.5">
+              <span class="flex size-8 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/8 text-white/90">
+                <UserX class="size-4" aria-hidden="true" />
+              </span>
+              <span class="leading-snug text-pretty">{{ t("security.noAccount") }}</span>
             </li>
-            <li class="flex items-center gap-2">
-              <Trash2 class="size-4 shrink-0 text-white/90" aria-hidden="true" />
-              <span>{{ t("security.autoDelete") }}</span>
+            <li class="flex items-start gap-3 sm:flex-col sm:gap-2.5">
+              <span class="flex size-8 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/8 text-white/90">
+                <Trash2 class="size-4" aria-hidden="true" />
+              </span>
+              <span class="leading-snug text-pretty">{{ t("security.autoDelete") }}</span>
             </li>
           </ul>
         </template>
@@ -163,17 +169,23 @@ const errorBody = computed(() =>
             </QrTile>
           </Reveal>
 
-          <div class="mt-4 flex min-h-7 items-center justify-center gap-2 text-center text-sm font-medium text-white/80 tabular-nums">
-            <template v-if="waiting">
-              <Clock class="size-4 text-white/70" aria-hidden="true" />
+          <div class="mt-4 flex min-h-7 justify-center px-2">
+            <p
+              v-if="waiting"
+              class="inline-flex items-center gap-2 text-sm font-medium text-white/80 tabular-nums"
+            >
+              <Clock class="size-4 shrink-0 text-white/70" aria-hidden="true" />
               <span>
                 {{ left > 0 ? t("waiting.newCode", { time: formatClock(left) }) : t("waiting.preparing") }}
               </span>
-            </template>
-            <template v-else>
-              <ShieldCheck class="size-4 text-white/70" aria-hidden="true" />
-              <span class="text-white/70">{{ t("security.privateNote") }}</span>
-            </template>
+            </p>
+            <p
+              v-else
+              class="inline-flex items-start gap-2 text-left text-xs leading-relaxed text-white/75"
+            >
+              <ShieldCheck class="mt-0.5 size-4 shrink-0 text-white/75" aria-hidden="true" />
+              <span class="text-balance">{{ t("security.privateNote") }}</span>
+            </p>
           </div>
         </div>
       </div>

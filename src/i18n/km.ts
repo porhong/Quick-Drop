@@ -6,7 +6,7 @@ const km: typeof en = {
     badge: "អ៊ិនគ្រីបការពារកង់ទិច",
     noAccount: "មិនចាំបាច់គណនី ឬខ្សែទេ",
     autoDelete: "លុបចោលពេលបញ្ចប់វគ្គ",
-    privateNote: "ការពារដោយ X-Wing (ML-KEM-768 + X25519) និង AES-256-GCM",
+    privateNote: "ការពារដោយ X‑Wing (ML‑KEM‑768 + X25519) និង AES‑256‑GCM",
   },
   ready: {
     title: "បង្ហាញឯកសារពីទូរសព្ទរបស់អ្នកនៅលើអេក្រង់នេះ",

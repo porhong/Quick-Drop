@@ -4,7 +4,7 @@ export default {
     badge: "Post-quantum encrypted",
     noAccount: "No account or cable needed",
     autoDelete: "Deleted when session ends",
-    privateNote: "Post-quantum X-Wing (ML-KEM-768 + X25519) & AES-256-GCM",
+    privateNote: "Post‑quantum X‑Wing (ML‑KEM‑768 + X25519) & AES‑256‑GCM",
   },
   ready: {
     title: "Show files from your phone on this screen",
