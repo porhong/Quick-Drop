@@ -1,31 +1,35 @@
 <script setup lang="ts">
 import {
-  Alert, AlertDescription, Badge, Button, Card, CardContent, CardDescription, CardHeader,
+  Alert, AlertDescription, AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, Badge, Button, Card, CardContent, CardDescription, CardHeader,
   Empty, EmptyContent, EmptyHeader, EmptyMedia,
   Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle,
   Progress, RevealSwap, Separator, Spinner,
 } from "@anantui/vue";
-import { Check, CircleAlert, Clock, FileUp, Images, Lock, RotateCcw, X } from "@lucide/vue";
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { Check, CircleAlert, Clock, Lock, RotateCcw, TimerReset, Trash2, X } from "@lucide/vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import alertIcon from "../assets/icons/alert.svg";
 import clockIcon from "../assets/icons/clock.svg";
 import shieldAlertIcon from "../assets/icons/shield-alert.svg";
 import shieldIcon from "../assets/icons/shield.svg";
+import AppFooter from "../components/AppFooter.vue";
 import AppLogo from "../components/AppLogo.vue";
 import LanguageSwitch from "../components/LanguageSwitch.vue";
 import OrbBackdrop from "../components/OrbBackdrop.vue";
+import ShareMenu from "../components/phone/ShareMenu.vue";
 import { formatClock, formatSize } from "../lib/format";
+import { useItemName } from "../lib/item-name";
 import { captureJoinLink, takeJoinLink } from "../lib/join-link";
-import { MAX_FILE_BYTES, MAX_FILES } from "../lib/limits";
+import { ENDING_SOON_MS, MAX_FILE_BYTES, MAX_FILES } from "../lib/limits";
+import { noteTypeOf } from "../lib/note";
 import { useNow } from "../lib/use-now";
 import { usePhoneStore, type OutgoingFile } from "../stores/phone";
 
 const phone = usePhoneStore();
 const { t } = useI18n();
 const now = useNow();
-const photoInput = ref<HTMLInputElement>();
-const fileInput = ref<HTMLInputElement>();
+const itemName = useItemName();
 const maxMb = MAX_FILE_BYTES / 1024 / 1024;
 
 const stateIcon = computed(() => {
@@ -43,6 +47,8 @@ const failure = computed(() => {
     case "security":
     case "handshake_rejected":
       return { title: t("errors.security"), body: t("errors.securityBody") };
+    case "check_failed":
+      return { title: t("errors.check_failed"), body: t("errors.checkFailedBody") };
     case "not_signed_in":
       return { title: t("errors.network"), body: t("errors.notSignedInBody") };
     default:
@@ -51,6 +57,7 @@ const failure = computed(() => {
 });
 
 function statusText(file: OutgoingFile): string {
+  if (file.deleting) return t(`remove.${file.deleting}`);
   if (file.status === "failed") {
     const known = ["too_large", "unreadable", "session_limit", "network"];
     const key = file.error && known.includes(file.error) ? file.error : "other";
@@ -59,13 +66,29 @@ function statusText(file: OutgoingFile): string {
   return t(`phone.status.${file.status}`, { progress: file.progress });
 }
 
-const canRetry = (file: OutgoingFile) => file.status === "failed" && file.error !== "too_large";
+const left = computed(() => phone.expiresAt - now.value);
+const endingSoon = computed(() => left.value > 0 && left.value <= ENDING_SOON_MS);
 
-function pick(event: Event) {
-  const input = event.target as HTMLInputElement;
-  if (input.files) phone.addFiles(Array.from(input.files));
-  input.value = "";
+/** Shown for a while after the PC extends the session. */
+const extended = ref(false);
+let extendedTimer: ReturnType<typeof setTimeout> | undefined;
+watch(() => phone.expiresAt, (end, before) => {
+  // Clock corrections move the end by a moment; an extension adds minutes.
+  if (phone.phase !== "ready" || end - before < 30_000) return;
+  extended.value = true;
+  clearTimeout(extendedTimer);
+  extendedTimer = setTimeout(() => (extended.value = false), 12_000);
+});
+
+/** The sent item to confirm deleting. It stays set while the dialog closes, which happens first. */
+const deleting = ref<OutgoingFile | null>(null);
+const confirming = ref(false);
+function askDelete(file: OutgoingFile) {
+  deleting.value = file;
+  confirming.value = true;
 }
+
+const canRetry = (file: OutgoingFile) => file.status === "failed" && file.error !== "too_large";
 
 // Scanning again can reopen this same tab, which only changes the fragment.
 function rescan() {
@@ -80,6 +103,7 @@ onMounted(() => {
   void phone.join(takeJoinLink());
 });
 onBeforeUnmount(() => {
+  clearTimeout(extendedTimer);
   window.removeEventListener("hashchange", rescan);
   window.removeEventListener("beforeunload", warn);
 });
@@ -139,17 +163,23 @@ onBeforeUnmount(() => {
                 {{ t("phone.readyBody", { files: MAX_FILES, size: maxMb }) }}
               </CardDescription>
             </CardHeader>
-            <CardContent class="space-y-3">
-              <Button size="lg" class="h-12 w-full text-base" @click="photoInput?.click()">
-                <Images aria-hidden="true" />{{ t("phone.photos") }}
-              </Button>
-              <Button variant="secondary" size="lg" class="h-12 w-full text-base" @click="fileInput?.click()">
-                <FileUp aria-hidden="true" />{{ t("phone.files") }}
-              </Button>
-              <input ref="photoInput" type="file" accept="image/*,video/*" multiple hidden data-testid="photos" @change="pick" />
-              <input ref="fileInput" type="file" multiple hidden data-testid="files" @change="pick" />
+            <CardContent>
+              <ShareMenu />
             </CardContent>
           </Card>
+
+          <Transition name="fold">
+            <div v-if="extended || endingSoon">
+              <Alert variant="info">
+                <TimerReset v-if="extended" aria-hidden="true" />
+                <Clock v-else aria-hidden="true" />
+                <AlertDescription class="tabular-nums opacity-100">
+                  <!-- The countdown is not read out every second. -->
+                  <span aria-live="off">{{ t(extended ? "extend.done" : "extend.soon", { time: formatClock(left) }) }}</span>
+                </AlertDescription>
+              </Alert>
+            </div>
+          </Transition>
 
           <Transition name="fold">
             <div v-if="phone.sending">
@@ -172,22 +202,22 @@ onBeforeUnmount(() => {
                 >
                   <div class="flex items-center gap-2.5">
                     <ItemContent class="min-w-0">
-                      <ItemTitle class="block w-full truncate">{{ file.name }}</ItemTitle>
+                      <ItemTitle class="block w-full truncate">{{ itemName(file) }}</ItemTitle>
                       <ItemDescription
                         class="flex items-center gap-1.5 text-xs font-medium tabular-nums"
                         :class="{
-                          'text-destructive': file.status === 'failed',
-                          'text-success': file.status === 'done',
+                          'text-destructive': file.status === 'failed' || file.deleting === 'failed',
+                          'text-success': file.status === 'done' && !file.deleting,
                         }"
                       >
-                        <Check v-if="file.status === 'done'" class="size-3.5 shrink-0 animate-in duration-300 ease-spring-bouncy zoom-in-0" aria-hidden="true" />
-                        <CircleAlert v-else-if="file.status === 'failed'" class="size-3.5 shrink-0" aria-hidden="true" />
+                        <Check v-if="file.status === 'done' && !file.deleting" class="size-3.5 shrink-0 animate-in duration-300 ease-spring-bouncy zoom-in-0" aria-hidden="true" />
+                        <CircleAlert v-else-if="file.status === 'failed' || file.deleting === 'failed'" class="size-3.5 shrink-0" aria-hidden="true" />
                         <Spinner
-                          v-else-if="file.status === 'uploading' || file.status === 'encrypting'"
+                          v-else-if="file.status !== 'queued'"
                           class="size-3.5 shrink-0"
                         />
                         <span class="truncate">{{ statusText(file) }}</span>
-                        <span class="ml-auto shrink-0 font-normal text-muted-foreground">{{ formatSize(file.size) }}</span>
+                        <span v-if="!noteTypeOf(file.name)" class="ml-auto shrink-0 font-normal text-muted-foreground">{{ formatSize(file.size) }}</span>
                       </ItemDescription>
                     </ItemContent>
 
@@ -196,7 +226,7 @@ onBeforeUnmount(() => {
                         v-if="canRetry(file)"
                         variant="secondary"
                         size="icon"
-                        :aria-label="t('phone.retry', { name: file.name })"
+                        :aria-label="t('phone.retry', { name: itemName(file) })"
                         @click="phone.retry(file.id)"
                       >
                         <RotateCcw aria-hidden="true" />
@@ -205,10 +235,20 @@ onBeforeUnmount(() => {
                         v-if="file.status !== 'done'"
                         variant="ghost"
                         size="icon"
-                        :aria-label="t(file.status === 'failed' ? 'phone.clear' : 'phone.cancel', { name: file.name })"
+                        :aria-label="t(file.status === 'failed' ? 'phone.clear' : 'phone.cancel', { name: itemName(file) })"
                         @click="phone.remove(file.id)"
                       >
                         <X aria-hidden="true" />
+                      </Button>
+                      <Button
+                        v-else
+                        variant="ghost"
+                        size="icon"
+                        :disabled="file.deleting === 'working'"
+                        :aria-label="t('remove.button', { name: itemName(file) })"
+                        @click="askDelete(file)"
+                      >
+                        <Trash2 aria-hidden="true" />
                       </Button>
                     </ItemActions>
                   </div>
@@ -217,12 +257,27 @@ onBeforeUnmount(() => {
                     v-if="file.status === 'uploading' || file.status === 'encrypting'"
                     class="mt-2"
                     :model-value="file.progress"
-                    :aria-label="file.name"
+                    :aria-label="itemName(file)"
                   />
                 </Item>
               </TransitionGroup>
             </ItemGroup>
           </Card>
+
+          <AlertDialog v-model:open="confirming">
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle class="wrap-anywhere">{{ t("remove.title", { name: deleting ? itemName(deleting) : "" }) }}</AlertDialogTitle>
+                <AlertDialogDescription>{{ t("remove.body") }}</AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>{{ t("remove.keep") }}</AlertDialogCancel>
+                <AlertDialogAction variant="destructive" @click="deleting && phone.deleteSent(deleting.id)">
+                  {{ t("remove.confirm") }}
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </section>
 
         <!-- Ended / Error state -->
@@ -251,5 +306,6 @@ onBeforeUnmount(() => {
         </RevealSwap>
       </main>
     </div>
+    <AppFooter new-tab />
   </div>
 </template>

@@ -23,7 +23,7 @@ Version one moves files one way, from phones to one meeting room PC, through a b
 
 | Limit | Version one value |
 | --- | --- |
-| Session length | 60 minutes |
+| Session length | 60 minutes. The PC can extend it by 5 to 240 minutes at a time, up to 8 hours in total |
 | PC tab closed or offline | Session ends after 5 minutes |
 | QR code | Single use, valid 5 minutes |
 | Phones per session | 5 |

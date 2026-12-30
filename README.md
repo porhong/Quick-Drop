@@ -58,7 +58,8 @@ A real phone needs HTTPS, because browsers allow encryption only on secure pages
 | `src/crypto/` | Key exchange, file format and the Web Worker |
 | `src/stores/pc.ts`, `phone.ts` | The two sides of a session. Keys stay in closures, outside store state |
 | `src/lib/api.ts` | Every Supabase call |
-| `src/components/preview/` | Image, HEIC, video and PDF viewer |
+| `src/components/preview/` | Image, HEIC, video and PDF viewer, and the card for notes |
+| `src/lib/note.ts` | Text, links, logins and similar notes. They are sent as small encrypted files |
 | `supabase/migrations/` | Tables, access rules and database functions |
 | `supabase/functions/cleanup/` | Scheduled deletion |
 

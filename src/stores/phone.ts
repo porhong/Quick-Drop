@@ -21,6 +21,8 @@ export interface OutgoingFile {
   status: SendStatus;
   /** 0 to 100 */
   progress: number;
+  /** The phone is deleting this sent file from the session. */
+  deleting?: "working" | "failed";
   error: AppErrorCode | "too_large" | "unreadable" | null;
 }
 
@@ -53,6 +55,8 @@ export const usePhoneStore = defineStore("phone", () => {
   const jobs = new Map<string, Job>();
   let stops: Array<() => void> = [];
   let attempt = 0;
+  /** Server clock minus this phone's clock. */
+  let clockOffset = 0;
   let working = false;
 
   async function join(link: JoinLink | null) {
@@ -86,8 +90,8 @@ export const usePhoneStore = defineStore("phone", () => {
       if (current !== attempt) return;
 
       session = { id: joined.session_id, memberId: joined.member_id, headerKey: keys.headerKey };
-      expiresAt.value =
-        Date.parse(joined.expires_at) - (Date.parse(joined.server_now) - Date.now());
+      clockOffset = Date.parse(joined.server_now) - Date.now();
+      expiresAt.value = Date.parse(joined.expires_at) - clockOffset;
       watchSession(joined.session_id);
     } catch (cause) {
       if (current === attempt) fail(errorCode(cause));
@@ -126,9 +130,11 @@ export const usePhoneStore = defineStore("phone", () => {
     const current = session;
     if (!current) return;
     try {
-      const open = await api.isSessionOpen(current.id);
+      const end = await api.sessionEnd(current.id);
       if (current !== session) return;
-      if (!open) return finish();
+      if (!end) return finish();
+      // The PC can extend the session. The end only ever moves later.
+      expiresAt.value = Math.max(expiresAt.value, Date.parse(end) - clockOffset);
       if (phase.value === "joining") {
         const members = await api.listMembers(current.id);
         if (current !== session) return;
@@ -266,6 +272,21 @@ export const usePhoneStore = defineStore("phone", () => {
     })();
   }
 
+  /** Deletes a sent file from the session, so the PC stops showing it. */
+  async function deleteSent(id: string) {
+    const current = session;
+    const file = outgoing.value.find((item) => item.id === id);
+    if (!current || file?.status !== "done" || file.deleting === "working") return;
+    file.deleting = "working";
+    try {
+      await api.deleteFile(id);
+      if (current === session) outgoing.value = outgoing.value.filter((item) => item.id !== id);
+    } catch {
+      file.deleting = "failed";
+      void sync();
+    }
+  }
+
   function fail(code: AppErrorCode) {
     reset();
     error.value = code;
@@ -292,5 +313,5 @@ export const usePhoneStore = defineStore("phone", () => {
     error.value = null;
   }
 
-  return { phase, error, expiresAt, outgoing, sending, join, addFiles, retry, remove };
+  return { phase, error, expiresAt, outgoing, sending, join, addFiles, retry, remove, deleteSent };
 });

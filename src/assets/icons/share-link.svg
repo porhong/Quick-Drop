@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" fill="none">
+  <defs>
+    <linearGradient id="fill" x1="48" y1="6" x2="48" y2="90" gradientUnits="userSpaceOnUse"><stop stop-color="#7dbbff" /><stop offset=".45" stop-color="#4595ff" /><stop offset="1" stop-color="#1c66f6" /></linearGradient>
+    <linearGradient id="rim" x1="48" y1="6" x2="48" y2="90" gradientUnits="userSpaceOnUse"><stop stop-color="#fff" stop-opacity=".95" /><stop offset=".5" stop-color="#a6d2ff" stop-opacity=".6" /><stop offset="1" stop-color="#8cc4ff" stop-opacity=".95" /></linearGradient>
+    <linearGradient id="mark" x1="48" y1="28" x2="48" y2="76" gradientUnits="userSpaceOnUse"><stop stop-color="#fff" /><stop offset="1" stop-color="#eaf3ff" /></linearGradient>
+    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="8" /></filter>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dy="2" stdDeviation="2.2" flood-color="#1f6bff" flood-opacity=".3" /></filter>
+    <clipPath id="shape"><path d="M48 11a37 37 0 1 1 0 74a37 37 0 1 1 0-74Z" /></clipPath>
+  </defs>
+  <path d="M48 11a37 37 0 1 1 0 74a37 37 0 1 1 0-74Z" fill="url(#fill)" filter="url(#shadow)" />
+  <g clip-path="url(#shape)">
+    <ellipse cx="52" cy="24" rx="24" ry="11" fill="#9bd0ff" opacity=".7" filter="url(#soft)" />
+    <ellipse cx="16" cy="54" rx="16" ry="10" fill="#66b0ff" opacity=".6" filter="url(#soft)" />
+    <path d="M48 11a37 37 0 1 1 0 74a37 37 0 1 1 0-74Z" stroke="url(#rim)" stroke-width="2.4" />
+  </g>
+  <path d="M44.2 49.9a9.5 9.5 0 0 0 14.330 1.030l5.7-5.7a9.5 9.5 0 0 0-13.430-13.430l-3.270 3.250M51.8 46.1a9.5 9.5 0 0 0-14.330-1.030l-5.7 5.7a9.5 9.5 0 0 0 13.430 13.430l3.250-3.250" stroke="url(#mark)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+</svg>

@@ -220,13 +220,13 @@ test("works in Khmer", async ({ pc, newPhone }, info) => {
   await pc.getByRole("combobox", { name: "Language" }).click();
   await pc.getByRole("option", { name: "ខ្មែរ" }).click();
   await expect(pc.locator("html")).toHaveAttribute("lang", "km");
-  await pc.getByRole("button", { name: "ចាប់ផ្តើមវគ្គ" }).click();
+  await pc.getByRole("button", { name: "ចាប់ផ្តើមចែករំលែក" }).click();
   const url = await scan(pc);
   await pc.screenshot({ path: info.outputPath("pc-waiting-km.png") });
   const phone = await newPhone();
   await phone.goto(url);
   await phone.getByRole("combobox", { name: "Language" }).click();
   await phone.getByRole("option", { name: "ខ្មែរ" }).click();
-  await expect(phone.getByRole("button", { name: "ជ្រើសរើសរូបថត" })).toBeVisible();
+  await expect(phone.getByRole("button", { name: "រូបថត" })).toBeVisible();
   await phone.screenshot({ path: info.outputPath("phone-ready-km.png") });
 });

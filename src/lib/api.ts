@@ -94,14 +94,27 @@ export const addFile = (memberId: string, fileId: string, size: number, header: 
 
 export const completeFile = (fileId: string) => call<void>("complete_file", { p_file_id: fileId });
 export const cancelFile = (fileId: string) => call<void>("cancel_file", { p_file_id: fileId });
+/** Hides a sent file from the PC at once, then deletes it from storage. */
+export async function deleteFile(fileId: string): Promise<void> {
+  const path = await call<string | null>("remove_file", { p_file_id: fileId });
+  if (!path) return;
+  // The PC can no longer see the file. If this part fails, the cleanup job deletes it.
+  const { error } = await supabase.storage.from(BUCKET).remove([path]);
+  if (!error) await call("remove_file", { p_file_id: fileId }).catch(() => {});
+}
 export const touchSession = (id: string) => call<void>("touch_session", { p_session_id: id });
+export const extendSession = (id: string, minutes: number) =>
+  callRow<{ expires_at: string; server_now: string }>("extend_session", {
+    p_session_id: id,
+    p_minutes: minutes,
+  });
 export const endSession = (id: string) => call<void>("end_session", { p_session_id: id });
 
-/** False when the session has closed: its row is no longer readable. */
-export async function isSessionOpen(sessionId: string): Promise<boolean> {
-  const { data, error } = await supabase.from("sessions").select("id").eq("id", sessionId);
+/** When the session ends, or null when it has closed: its row is no longer readable. */
+export async function sessionEnd(sessionId: string): Promise<string | null> {
+  const { data, error } = await supabase.from("sessions").select("expires_at").eq("id", sessionId);
   if (error) throw fromServer(error);
-  return data.length > 0;
+  return (data[0]?.expires_at as string | undefined) ?? null;
 }
 
 export async function listMembers(sessionId: string): Promise<MemberRow[]> {

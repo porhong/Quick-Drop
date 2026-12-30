@@ -57,6 +57,11 @@ export const usePcStore = defineStore("pc", () => {
 
   const toLocalTime = (iso: string) => Date.parse(iso) - clockOffset;
 
+  /** The end only ever moves later, so an older reply that arrives late cannot undo it. */
+  const setEnd = (iso: string) => {
+    expiresAt.value = Math.max(expiresAt.value, toLocalTime(iso));
+  };
+
   async function start() {
     if (phase.value === "starting" || phase.value === "open") return;
     phase.value = "starting";
@@ -147,14 +152,15 @@ export const usePcStore = defineStore("pc", () => {
     const id = sessionId.value;
     if (!current || !id) return;
     try {
-      const [open, members, rows] = await Promise.all([
-        api.isSessionOpen(id),
+      const [end, members, rows] = await Promise.all([
+        api.sessionEnd(id),
         api.listMembers(id),
         api.listReadyFiles(id),
       ]);
       if (current !== secrets) return;
       connected.value = true;
-      if (!open) return finish();
+      if (!end) return finish();
+      setEnd(end);
 
       for (const member of members) await acceptMember(current, member);
       if (current !== secrets) return;
@@ -168,6 +174,13 @@ export const usePcStore = defineStore("pc", () => {
       }
 
       for (const row of rows) await acceptFile(current, row);
+
+      const ready = new Set(rows.map((row) => row.id));
+      const gone = files.value.filter((file) => !ready.has(file.id));
+      // A session that closed during these reads looks empty too, so make sure it is open.
+      if (gone.length && (await api.sessionEnd(id)) && current === secrets) {
+        for (const file of gone) dropFile(current, file.id);
+      }
     } catch {
       if (current === secrets) connected.value = false;
     }
@@ -231,6 +244,14 @@ export const usePcStore = defineStore("pc", () => {
     }
   }
 
+  /** Forgets a file that the phone deleted, with its key and its decrypted copy. */
+  function dropFile(current: Secrets, id: string) {
+    current.fileKeys.get(id)?.key.fill(0);
+    current.fileKeys.delete(id);
+    current.opened.delete(id);
+    files.value = files.value.filter((file) => file.id !== id);
+  }
+
   /** Downloads and decrypts a file once, then keeps it in memory for the session. */
   function openFile(id: string): Promise<Blob> {
     const current = secrets;
@@ -250,6 +271,13 @@ export const usePcStore = defineStore("pc", () => {
       opened.catch(() => current.opened.delete(id));
     }
     return opened;
+  }
+
+  async function extend(minutes: number) {
+    const id = sessionId.value;
+    if (!id) throw new AppError("session_closed");
+    const { expires_at } = await api.extendSession(id, minutes);
+    if (id === sessionId.value) setEnd(expires_at);
   }
 
   async function end() {
@@ -287,6 +315,6 @@ export const usePcStore = defineStore("pc", () => {
 
   return {
     phase, error, expiresAt, qr, phones, hasPhones, files, connected, blockedPhone, damagedFiles,
-    start, end, openFile,
+    start, extend, end, openFile,
   };
 });

@@ -1,5 +1,13 @@
-import { File, FileImage, FileSpreadsheet, FileText, FileVideo, Presentation } from "@lucide/vue";
+import {
+  Contact, File, FileImage, FileSpreadsheet, FileText, FileVideo, KeyRound, Link, Lock,
+  MessageSquareText, Presentation, Wifi,
+} from "@lucide/vue";
 import type { Component } from "vue";
+import { noteTypeOf, type NoteType } from "./note";
+
+const NOTE_ICONS: Record<NoteType, Component> = {
+  text: MessageSquareText, link: Link, secret: Lock, login: KeyRound, wifi: Wifi, contact: Contact,
+};
 
 const ICONS: Array<[RegExp, Component]> = [
   [/\.(jpe?g|png|gif|webp|hei[cf])$/i, FileImage],
@@ -11,5 +19,7 @@ const ICONS: Array<[RegExp, Component]> = [
 
 /** A hint from the name, for the list icon only. The preview reads the file's bytes. */
 export function fileIcon(name: string): Component {
+  const note = noteTypeOf(name);
+  if (note) return NOTE_ICONS[note];
   return ICONS.find(([pattern]) => pattern.test(name))?.[1] ?? File;
 }

@@ -7,15 +7,21 @@ import {
 import { ArrowRight, CircleAlert, Clock, Lock, QrCode, ShieldAlert } from "@lucide/vue";
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
+import { RouterLink } from "vue-router";
 import autoDeleteIcon from "../../assets/icons/auto-delete.svg";
+import gdprIcon from "../../assets/icons/gdpr.svg";
 import noAccountIcon from "../../assets/icons/no-account.svg";
 import shieldIcon from "../../assets/icons/shield.svg";
+import sslIcon from "../../assets/icons/ssl.svg";
 import { formatClock } from "../../lib/format";
 import { useNow } from "../../lib/use-now";
 import { usePcStore } from "../../stores/pc";
+import AppFooter from "../AppFooter.vue";
 import AppLogo from "../AppLogo.vue";
 import LanguageSwitch from "../LanguageSwitch.vue";
 import OrbBackdrop from "../OrbBackdrop.vue";
+import CopyLink from "./CopyLink.vue";
+import ExtendSession from "./ExtendSession.vue";
 import QrTile from "./QrTile.vue";
 
 /** Ready, waiting and ended share one layout, so the code lands where the eye already is. */
@@ -34,7 +40,16 @@ const title = computed(() =>
   waiting.value ? t("waiting.title") : ended.value ? t("ended.title") : t("ready.title"),
 );
 /** Both mean that too many sessions were started, not that this PC is offline. */
-const limited = computed(() => pc.error === "not_signed_in" || pc.error === "too_many");
+const failure = computed(() => {
+  if (pc.error === "check_failed") return { title: t("errors.check_failed"), body: t("errors.checkFailedBody") };
+  if (pc.error === "not_signed_in" || pc.error === "too_many") {
+    return { title: t("errors.not_signed_in"), body: t("errors.notSignedInBody") };
+  }
+  return { title: t("errors.network"), body: t("errors.networkBody") };
+});
+
+/** Leaving the page during a session loses its keys, so links then open a new tab. */
+const inSession = computed(() => pc.phase === "open" || pc.phase === "starting");
 
 const facts = [
   { icon: shieldIcon, title: "security.badge" },
@@ -49,17 +64,16 @@ function focusTitle(block: Element) {
 </script>
 
 <template>
-  <div class="flex min-h-dvh flex-col bg-background">
+  <div class="relative isolate flex min-h-dvh flex-col bg-background">
+    <div class="bg-anant-grid pointer-events-none absolute inset-0 -z-10 opacity-40" aria-hidden="true" />
     <header class="border-b bg-card px-4 sm:px-6 lg:px-12">
       <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 py-3">
         <AppLogo class="text-navy" />
-        <LanguageSwitch />
+        <div class="flex items-center gap-3"><ExtendSession /><LanguageSwitch /></div>
       </div>
     </header>
 
-    <main class="relative flex flex-1 items-center px-4 py-6 sm:px-6 lg:px-12">
-      <div class="bg-anant-grid pointer-events-none absolute inset-0 opacity-40" aria-hidden="true" />
-
+    <main class="flex flex-1 flex-col justify-center px-4 py-6 sm:px-6 lg:px-12">
       <Card class="animate-anant-rise relative mx-auto w-full max-w-6xl gap-0 overflow-hidden py-0">
         <div class="grid lg:grid-cols-[1fr_auto]">
           <CardContent class="relative isolate flex flex-col items-start justify-center py-8 sm:px-10 lg:px-14 lg:py-10">
@@ -130,9 +144,9 @@ function focusTitle(block: Element) {
 
             <Alert v-if="pc.error" variant="destructive" class="animate-anant-rise mt-5 max-w-lg bg-[color-mix(in_oklab,var(--destructive)_8%,var(--card))]">
               <CircleAlert aria-hidden="true" />
-              <AlertTitle>{{ limited ? t("errors.not_signed_in") : t("errors.network") }}</AlertTitle>
+              <AlertTitle>{{ failure.title }}</AlertTitle>
               <AlertDescription class="opacity-100">
-                {{ limited ? t("errors.notSignedInBody") : t("errors.networkBody") }}
+                {{ failure.body }}
               </AlertDescription>
             </Alert>
           </CardContent>
@@ -157,6 +171,7 @@ function focusTitle(block: Element) {
               <Clock class="size-4 shrink-0" aria-hidden="true" />
               {{ left > 0 ? t("waiting.newCode", { time: formatClock(left) }) : t("waiting.preparing") }}
             </p>
+            <CopyLink v-if="waiting && pc.qr && left > 0" :url="pc.qr.url" />
           </div>
         </div>
 
@@ -178,6 +193,18 @@ function focusTitle(block: Element) {
           </ul>
         </CardFooter>
       </Card>
+      <div class="mt-8 flex items-center justify-center gap-10">
+        <RouterLink
+          to="/privacy#gdpr"
+          :target="inSession ? '_blank' : undefined"
+          :rel="inSession ? 'noopener' : undefined"
+          class="rounded-full transition-opacity outline-none hover:opacity-75 focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <img :src="gdprIcon" :alt="t('privacy.gdpr.title')" width="72" height="72" />
+        </RouterLink>
+        <img :src="sslIcon" :alt="t('security.ssl')" width="37" height="64" />
+      </div>
     </main>
+    <AppFooter :new-tab="inSession" />
   </div>
 </template>

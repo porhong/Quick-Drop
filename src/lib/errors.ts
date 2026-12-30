@@ -8,7 +8,9 @@ export type AppErrorCode =
   | "storage_busy"
   | "too_many"
   | "upload_missing"
+  | "extend_limit"
   | "security"
+  | "check_failed"
   | "network";
 
 const SERVER_CODES: readonly string[] = [
@@ -21,6 +23,7 @@ const SERVER_CODES: readonly string[] = [
   "storage_busy",
   "too_many",
   "upload_missing",
+  "extend_limit",
 ];
 
 /** The message is only ever a fixed code, so logging one cannot leak file details. */

@@ -7,14 +7,16 @@ import {
   Reveal, Status, Tooltip, TooltipContent, TooltipTrigger,
 } from "@anantui/vue";
 import { CircleAlert, Clock, Download, ShieldAlert } from "@lucide/vue";
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import emptyIcon from "../../assets/icons/file.svg";
 import shieldIcon from "../../assets/icons/shield.svg";
 import { errorCode } from "../../lib/errors";
 import { fileIcon } from "../../lib/file-icon";
 import { formatClock, formatSize } from "../../lib/format";
+import { useItemName } from "../../lib/item-name";
 import { MAX_PHONES } from "../../lib/limits";
+import { noteTypeOf } from "../../lib/note";
 import { saveBlob } from "../../lib/save-file";
 import { useNow } from "../../lib/use-now";
 import { usePcStore, type ReceivedFile } from "../../stores/pc";
@@ -22,16 +24,29 @@ import AppLogo from "../AppLogo.vue";
 import LanguageSwitch from "../LanguageSwitch.vue";
 import OrbBackdrop from "../OrbBackdrop.vue";
 import FilePreview from "../preview/FilePreview.vue";
+import CopyLink from "./CopyLink.vue";
+import ExtendSession from "./ExtendSession.vue";
 import QrTile from "./QrTile.vue";
 
 const pc = usePcStore();
 const { t } = useI18n();
 const now = useNow();
+const itemName = useItemName();
 
 const previewId = ref<string | null>(null);
 const saving = ref(new Set<string>());
 const saveError = ref<string | null>(null);
 const qrLeft = computed(() => (pc.qr ? pc.qr.expiresAt - now.value : 0));
+
+/** Tells the host why the item they were looking at has gone. */
+const deleted = ref<string | null>(null);
+watch(() => pc.files, (files, before) => {
+  const id = previewId.value;
+  if (!id || files.some((file) => file.id === id)) return;
+  const gone = before.find((file) => file.id === id);
+  previewId.value = null;
+  if (gone) deleted.value = itemName(gone);
+});
 
 async function save(file: ReceivedFile) {
   saving.value.add(file.id);
@@ -68,6 +83,7 @@ async function save(file: ReceivedFile) {
           {{ t("active.timeLeft", { time: formatClock(pc.expiresAt - now) }) }}
         </Badge>
 
+        <ExtendSession />
         <LanguageSwitch />
 
         <AlertDialog>
@@ -151,19 +167,22 @@ async function save(file: ReceivedFile) {
                   <button
                     type="button"
                     class="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-md text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                    :aria-label="t('active.openFile', { name: file.name })"
+                    :aria-label="t('active.openFile', { name: itemName(file) })"
                     @click="previewId = file.id"
                   >
                     <ItemMedia variant="icon">
                       <component :is="fileIcon(file.name)" class="text-primary" aria-hidden="true" />
                     </ItemMedia>
                     <ItemContent class="min-w-0">
-                      <ItemTitle class="block w-full truncate">{{ file.name }}</ItemTitle>
-                      <ItemDescription class="tabular-nums">{{ formatSize(file.size) }}</ItemDescription>
+                      <ItemTitle class="block w-full truncate">{{ itemName(file) }}</ItemTitle>
+                      <ItemDescription class="tabular-nums">
+                        {{ noteTypeOf(file.name) ? t("share.view") : formatSize(file.size) }}
+                      </ItemDescription>
                     </ItemContent>
                   </button>
 
-                  <ItemActions>
+                  <!-- A note is read and copied here, so a password is not left in the downloads folder. -->
+                  <ItemActions v-if="!noteTypeOf(file.name)">
                     <Tooltip>
                       <TooltipTrigger as-child>
                         <Button
@@ -195,6 +214,7 @@ async function save(file: ReceivedFile) {
                   <Clock class="size-4 shrink-0" aria-hidden="true" />
                   {{ qrLeft > 0 ? t("waiting.newCode", { time: formatClock(qrLeft) }) : t("waiting.preparing") }}
                 </p>
+                <CopyLink v-if="qrLeft > 0" :url="pc.qr.url" />
               </template>
               <p v-else class="text-center text-sm text-muted-foreground">
                 {{ pc.phones >= MAX_PHONES ? t("active.full", { max: MAX_PHONES }) : t("waiting.preparing") }}
@@ -210,5 +230,17 @@ async function save(file: ReceivedFile) {
     </div>
 
     <FilePreview v-model="previewId" :files="pc.files" />
+
+    <AlertDialog :open="deleted !== null" @update:open="(open: boolean) => { if (!open) deleted = null; }">
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle class="wrap-anywhere">{{ t("remove.goneTitle", { name: deleted ?? "" }) }}</AlertDialogTitle>
+          <AlertDialogDescription>{{ t("remove.goneBody") }}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogAction>{{ t("remove.close") }}</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   </div>
 </template>

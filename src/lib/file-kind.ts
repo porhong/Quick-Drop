@@ -1,4 +1,6 @@
-export type FileKind = "image" | "heic" | "pdf" | "video" | "other";
+import { NOTE_MAGIC } from "./note";
+
+export type FileKind = "image" | "heic" | "pdf" | "video" | "note" | "other";
 
 export interface DetectedKind {
   kind: FileKind;
@@ -19,6 +21,7 @@ export function detectKind(head: Uint8Array): DetectedKind {
   if (starts(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)) return { kind: "image", mime: "image/png" };
   if (/^GIF8[79]a/.test(ascii(0, 6))) return { kind: "image", mime: "image/gif" };
   if (ascii(0, 4) === "RIFF" && ascii(8, 12) === "WEBP") return { kind: "image", mime: "image/webp" };
+  if (ascii(0, NOTE_MAGIC.length) === NOTE_MAGIC) return { ...OTHER, kind: "note" };
   if (ascii(0, 5) === "%PDF-") return { kind: "pdf", mime: "application/pdf" };
   if (starts(0x1a, 0x45, 0xdf, 0xa3) && ascii(0, 64).includes("webm")) {
     return { kind: "video", mime: "video/webm" };

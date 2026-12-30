@@ -1,3 +1,6 @@
+import { shallowRef } from "vue";
+import { AppError } from "./errors";
+
 /** Cloudflare Turnstile, used only when a site key is configured. */
 interface Turnstile {
   render(
@@ -5,48 +8,48 @@ interface Turnstile {
     options: {
       sitekey: string;
       appearance: "interaction-only";
+      theme: "light";
+      size: "flexible";
       callback: (token: string) => void;
+      "before-interactive-callback": () => void;
       "error-callback": () => void;
+      "timeout-callback": () => void;
     },
   ): string;
   remove(id: string): void;
 }
 
-const siteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY;
+export const siteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY;
 let loading: Promise<Turnstile> | undefined;
 
-function load(): Promise<Turnstile> {
+export function loadTurnstile(): Promise<Turnstile> {
   loading ??= new Promise<Turnstile>((resolve, reject) => {
     const script = document.createElement("script");
     script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
     script.onload = () => resolve((window as unknown as { turnstile: Turnstile }).turnstile);
     script.onerror = () => {
       loading = undefined;
-      reject(new Error("turnstile unavailable"));
+      reject(new AppError("network"));
     };
     document.head.append(script);
   });
   return loading;
 }
 
+interface Check {
+  pass: (token: string) => void;
+  fail: (error: AppError) => void;
+}
+
+/** The check in progress. HumanCheck.vue runs it, and shows it only if the person must act. */
+export const check = shallowRef<Check | null>(null);
+
 export async function getCaptchaToken(): Promise<string | undefined> {
   if (!siteKey) return undefined;
-  const turnstile = await load();
-  const holder = document.createElement("div");
-  holder.style.cssText = "position:fixed;bottom:1rem;left:50%;transform:translateX(-50%);z-index:100";
-  document.body.append(holder);
-  let widget: string | undefined;
+  check.value?.fail(new AppError("check_failed"));
   try {
-    return await new Promise<string>((resolve, reject) => {
-      widget = turnstile.render(holder, {
-        sitekey: siteKey,
-        appearance: "interaction-only",
-        callback: resolve,
-        "error-callback": () => reject(new Error("turnstile failed")),
-      });
-    });
+    return await new Promise<string>((pass, fail) => (check.value = { pass, fail }));
   } finally {
-    if (widget) turnstile.remove(widget);
-    holder.remove();
+    check.value = null;
   }
 }

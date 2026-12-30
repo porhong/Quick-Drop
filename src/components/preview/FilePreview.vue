@@ -8,8 +8,11 @@ import { computed, defineAsyncComponent, onBeforeUnmount, ref, shallowRef, watch
 import { useI18n } from "vue-i18n";
 import { errorCode } from "../../lib/errors";
 import { detectBlobKind } from "../../lib/file-kind";
+import { useItemName } from "../../lib/item-name";
+import { noteTypeOf, readNote, type Note } from "../../lib/note";
 import { saveBlob } from "../../lib/save-file";
 import { usePcStore, type ReceivedFile } from "../../stores/pc";
+import NoteCard from "./NoteCard.vue";
 
 const PdfViewer = defineAsyncComponent(() => import("./PdfViewer.vue"));
 
@@ -17,11 +20,13 @@ const props = defineProps<{ files: ReceivedFile[] }>();
 const openId = defineModel<string | null>({ required: true });
 const pc = usePcStore();
 const { t } = useI18n();
+const itemName = useItemName();
 
 type View =
   | { state: "loading" }
   | { state: "image" | "video"; url: string }
   | { state: "pdf"; blob: Blob }
+  | { state: "note"; note: Note }
   | { state: "download-only" | "unsupported-video" }
   | { state: "failed"; reason: "network" | "security" | "read" };
 
@@ -71,6 +76,8 @@ async function buildView(blob: Blob): Promise<View> {
     }
     case "pdf":
       return { state: "pdf", blob };
+    case "note":
+      return { state: "note", note: await readNote(blob) };
     default:
       return { state: "download-only" };
   }
@@ -151,7 +158,7 @@ const bar = "text-white/85 hover:bg-white/10 hover:text-white hover:shadow-none"
       class="inset-0 top-0 left-0 flex h-dvh max-h-none w-screen max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none bg-black p-0 text-white ring-0 sm:max-w-none"
     >
       <header class="flex items-center gap-1 border-b border-white/10 bg-black/80 px-4 py-2 backdrop-blur-sm">
-        <DialogTitle class="min-w-0 flex-1 truncate text-base font-medium text-white">{{ file.name }}</DialogTitle>
+        <DialogTitle class="min-w-0 flex-1 truncate text-base font-medium text-white">{{ itemName(file) }}</DialogTitle>
         <DialogDescription class="mr-3 shrink-0 text-sm text-white/70 tabular-nums">
           {{ t("preview.position", { current: index + 1, total: files.length }) }}
         </DialogDescription>
@@ -179,7 +186,7 @@ const bar = "text-white/85 hover:bg-white/10 hover:text-white hover:shadow-none"
           </TooltipTrigger>
           <TooltipContent>{{ t("preview.fullscreen") }}</TooltipContent>
         </Tooltip>
-        <Tooltip>
+        <Tooltip v-if="!noteTypeOf(file.name) && view.state !== 'note'">
           <TooltipTrigger as-child>
             <Button variant="ghost" size="icon-lg" :class="bar" :loading="saving" :aria-label="t('active.downloadFile', { name: file.name })" @click="save">
               <Download aria-hidden="true" />
@@ -199,7 +206,7 @@ const bar = "text-white/85 hover:bg-white/10 hover:text-white hover:shadow-none"
 
       <div class="relative flex min-h-0 flex-1 items-center justify-center">
         <p v-if="view.state === 'loading'" role="status" class="flex items-center gap-3 text-white/80">
-          <Spinner class="size-5" />{{ t("preview.loading", { name: file.name }) }}
+          <Spinner class="size-5" />{{ t("preview.loading", { name: itemName(file) }) }}
         </p>
         <img
           v-else-if="view.state === 'image'"
@@ -217,6 +224,7 @@ const bar = "text-white/85 hover:bg-white/10 hover:text-white hover:shadow-none"
           @error="view = { state: 'unsupported-video' }"
         />
         <PdfViewer v-else-if="view.state === 'pdf'" :key="file.id" :blob="view.blob" @failed="view = { state: 'failed', reason: 'read' }" />
+        <NoteCard v-else-if="view.state === 'note'" :key="file.id" :note="view.note" />
         <div v-else-if="message" class="max-w-md animate-anant-rise px-6 text-center">
           <h2 class="text-2xl font-semibold tracking-tight text-balance">{{ message.title }}</h2>
           <p class="mt-2 text-white/75">{{ message.body }}</p>

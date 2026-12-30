@@ -198,6 +198,29 @@ describe("reading and writing", () => {
 });
 
 describe("limits against misuse", () => {
+  it("only the PC can extend its session, by 5 to 240 minutes and up to 8 hours", async () => {
+    const pc = await user();
+    const phone = await user();
+    const session = await startSession(pc);
+    await joinConfirmed(pc, phone, session);
+    const end = async (client: SupabaseClient) =>
+      Date.parse((await client.from("sessions").select("expires_at").eq("id", session)).data![0]!.expires_at);
+    const extend = (client: SupabaseClient, minutes: number) =>
+      rpc(client, "extend_session", { p_session_id: session, p_minutes: minutes });
+
+    const before = await end(phone);
+    await extend(pc, 30);
+    expect(await end(phone) - before).toBe(30 * 60_000);
+    await expect(extend(phone, 30)).rejects.toThrow("session_closed");
+    for (const minutes of [-60, 0, 4, 241]) await expect(extend(pc, minutes)).rejects.toThrow("extend_limit");
+    await extend(pc, 240);
+    await extend(pc, 240);
+    expect(await end(phone) - before).toBe(7 * 60 * 60_000);
+    await expect(extend(pc, 5)).rejects.toThrow("extend_limit");
+    await rpc(pc, "end_session", { p_session_id: session });
+    await expect(extend(pc, 5)).rejects.toThrow("session_closed");
+  });
+
   it("lets one PC start 10 sessions in 10 minutes, also under parallel requests", async () => {
     const busy = await user();
     const results = await Promise.allSettled(Array.from({ length: 14 }, () => startSession(busy)));
@@ -281,6 +304,39 @@ describe("files", () => {
     const results = await Promise.allSettled(Array.from({ length: 10 }, () => reserve(phone, member, 47_186_112)));
     expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(6);
   });
+  it("a phone can delete its own sent file, and nobody else can", async () => {
+    const pc = await user();
+    const [phone, other] = [await user(), await user()];
+    const session = await startSession(pc);
+    const member = await joinConfirmed(pc, phone, session);
+    await joinConfirmed(pc, other, session);
+    const { id, path } = await reserve(phone, member);
+    expect((await put(phone, path)).error).toBeNull();
+    await rpc(phone, "complete_file", { p_file_id: id });
+    const remove = (client: SupabaseClient) => rpc(client, "remove_file", { p_file_id: id });
+    const ready = async () => (await pc.from("files").select("id").eq("status", "ready")).data!.length;
+
+    for (const client of [pc, other]) {
+      expect(await remove(client)).toBeNull();
+      await client.storage.from("drops").remove([path]);
+    }
+    // Not even the owner can delete the object of a file that is still shared.
+    await phone.storage.from("drops").remove([path]);
+    expect(await ready()).toBe(1);
+    expect((await get(pc, path)).error).toBeNull();
+
+    expect(await remove(phone)).toBe(path);
+    expect(await ready()).toBe(0);
+    expect((await get(pc, path)).error).not.toBeNull();
+    await expect(rpc(phone, "complete_file", { p_file_id: id })).rejects.toThrow("upload_missing");
+    await other.storage.from("drops").remove([path]);
+    expect(await remove(phone)).toBe(path);
+
+    expect((await phone.storage.from("drops").remove([path])).data).toHaveLength(1);
+    expect(await remove(phone)).toBeNull();
+    expect((await phone.from("files").select("id").eq("id", id)).data).toEqual([]);
+  });
+
   it("cancelling an uploaded file does not free its place", async () => {
     const file = await reserve(phone, member);
     await put(phone, file.path);
