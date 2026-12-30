@@ -1,4 +1,4 @@
-# Quick Drop
+# Q Drop
 
 Send files from a phone to a meeting room PC. The PC shows a QR code, the phone scans it, and files travel end-to-end encrypted through Supabase. No login. Files are deleted after the session ends or after 60 minutes.
 

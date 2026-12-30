@@ -173,13 +173,13 @@ export default {
   },
   info: {
     links: "About this site",
-    home: "Quick Drop home",
+    home: "Q Drop home",
     back: "Back to home",
     about: "About",
     privacy: "Privacy",
   },
   about: {
-    title: "About Quick Drop",
+    title: "About Q Drop",
     intro: "A quick way to send files from your phone to a shared PC.",
     howTitle: "How it works",
     step1: "Start a session on the PC.",
@@ -205,7 +205,7 @@ export default {
   privacy: {
     title: "Privacy Policy",
     intro: "We can't read what you share, and we keep as little as possible.",
-    updated: "AnantBot runs Quick Drop. Last updated: 30 December 2026.",
+    updated: "AnantBot runs Q Drop. Last updated: 30 December 2026.",
     content: {
       title: "What you share",
       body: "Files, text and passwords are encrypted on your phone, and only the PC you scanned can decrypt them. We can't see their contents or names.",

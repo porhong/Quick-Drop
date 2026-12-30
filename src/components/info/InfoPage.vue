@@ -14,10 +14,10 @@ const props = defineProps<{ title: string; intro: string }>();
 const { t } = useI18n();
 
 watchEffect(() => {
-  document.title = `${props.title} | Quick Drop`;
+  document.title = `${props.title} | Q Drop`;
 });
 onBeforeUnmount(() => {
-  document.title = "Quick Drop";
+  document.title = "Q Drop";
 });
 </script>
 
