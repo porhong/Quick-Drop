@@ -205,7 +205,7 @@ const bar = "text-white/85 hover:bg-white/10 hover:text-white hover:shadow-none"
           v-else-if="view.state === 'image'"
           :src="view.url"
           :alt="file.name"
-          class="max-h-full max-w-full object-contain"
+          class="max-h-full max-w-full animate-fade-in object-contain"
           @error="view = { state: 'failed', reason: 'read' }"
         />
         <video
@@ -213,11 +213,11 @@ const bar = "text-white/85 hover:bg-white/10 hover:text-white hover:shadow-none"
           :src="view.url"
           controls
           autoplay
-          class="max-h-full max-w-full"
+          class="max-h-full max-w-full animate-fade-in"
           @error="view = { state: 'unsupported-video' }"
         />
         <PdfViewer v-else-if="view.state === 'pdf'" :key="file.id" :blob="view.blob" @failed="view = { state: 'failed', reason: 'read' }" />
-        <div v-else-if="message" class="max-w-md px-6 text-center">
+        <div v-else-if="message" class="max-w-md animate-anant-rise px-6 text-center">
           <h2 class="text-2xl font-semibold tracking-tight text-balance">{{ message.title }}</h2>
           <p class="mt-2 text-white/75">{{ message.body }}</p>
           <div class="mt-6 flex justify-center">

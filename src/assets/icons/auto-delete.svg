@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" fill="none">
+  <defs>
+    <linearGradient id="fill" x1="48" y1="6" x2="48" y2="90" gradientUnits="userSpaceOnUse"><stop stop-color="#7dbbff" /><stop offset=".45" stop-color="#4595ff" /><stop offset="1" stop-color="#1c66f6" /></linearGradient>
+    <linearGradient id="rim" x1="48" y1="6" x2="48" y2="90" gradientUnits="userSpaceOnUse"><stop stop-color="#fff" stop-opacity=".95" /><stop offset=".5" stop-color="#a6d2ff" stop-opacity=".6" /><stop offset="1" stop-color="#8cc4ff" stop-opacity=".95" /></linearGradient>
+    <linearGradient id="mark" x1="48" y1="28" x2="48" y2="76" gradientUnits="userSpaceOnUse"><stop stop-color="#fff" /><stop offset="1" stop-color="#eaf3ff" /></linearGradient>
+    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="8" /></filter>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dy="2" stdDeviation="2.2" flood-color="#1f6bff" flood-opacity=".3" /></filter>
+    <clipPath id="shape"><path d="M39 9h18c2.7 0 4.6 1.7 5 4.3l.5 3.2H75a4.5 4.5 0 0 1 4.5 4.5v.5A4.5 4.5 0 0 1 75 26H21a4.5 4.5 0 0 1-4.5-4.5V21a4.5 4.5 0 0 1 4.5-4.5h12.5l.5-3.2c.4-2.6 2.3-4.3 5-4.3ZM25 31.5h46c2.2 0 3.6 1.5 3.4 3.7L71 78.5c-.4 5-4 8.5-9 8.5H34c-5 0-8.6-3.5-9-8.5L21.6 35.2c-.2-2.2 1.2-3.7 3.4-3.7Z" /></clipPath>
+  </defs>
+  <path d="M39 9h18c2.7 0 4.6 1.7 5 4.3l.5 3.2H75a4.5 4.5 0 0 1 4.5 4.5v.5A4.5 4.5 0 0 1 75 26H21a4.5 4.5 0 0 1-4.5-4.5V21a4.5 4.5 0 0 1 4.5-4.5h12.5l.5-3.2c.4-2.6 2.3-4.3 5-4.3ZM25 31.5h46c2.2 0 3.6 1.5 3.4 3.7L71 78.5c-.4 5-4 8.5-9 8.5H34c-5 0-8.6-3.5-9-8.5L21.6 35.2c-.2-2.2 1.2-3.7 3.4-3.7Z" fill="url(#fill)" filter="url(#shadow)" />
+  <g clip-path="url(#shape)">
+    <ellipse cx="52" cy="24" rx="24" ry="11" fill="#9bd0ff" opacity=".7" filter="url(#soft)" />
+    <ellipse cx="16" cy="54" rx="16" ry="10" fill="#66b0ff" opacity=".6" filter="url(#soft)" />
+    <path d="M39 9h18c2.7 0 4.6 1.7 5 4.3l.5 3.2H75a4.5 4.5 0 0 1 4.5 4.5v.5A4.5 4.5 0 0 1 75 26H21a4.5 4.5 0 0 1-4.5-4.5V21a4.5 4.5 0 0 1 4.5-4.5h12.5l.5-3.2c.4-2.6 2.3-4.3 5-4.3ZM25 31.5h46c2.2 0 3.6 1.5 3.4 3.7L71 78.5c-.4 5-4 8.5-9 8.5H34c-5 0-8.6-3.5-9-8.5L21.6 35.2c-.2-2.2 1.2-3.7 3.4-3.7Z" stroke="url(#rim)" stroke-width="2.4" />
+  </g>
+  <path d="M40.5 44.5v29M55.5 44.5v29" stroke="url(#mark)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" />
+</svg>

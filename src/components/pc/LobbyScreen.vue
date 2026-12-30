@@ -1,15 +1,21 @@
 <script setup lang="ts">
 import {
-  Alert, AlertDescription, AlertTitle, Badge, Button, Reveal, Separator, Spinner, Status,
+  Alert, AlertDescription, AlertTitle, Badge, Button, Card, CardContent, CardFooter,
+  Empty, EmptyDescription, EmptyHeader, EmptyMedia,
+  Item, ItemContent, ItemMedia, ItemTitle, Reveal, Spinner, Status,
 } from "@anantui/vue";
-import { Clock, Lock, ShieldAlert, ShieldCheck, Trash2, UserX } from "@lucide/vue";
+import { ArrowRight, CircleAlert, Clock, Lock, QrCode, ShieldAlert } from "@lucide/vue";
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
+import autoDeleteIcon from "../../assets/icons/auto-delete.svg";
+import noAccountIcon from "../../assets/icons/no-account.svg";
+import shieldIcon from "../../assets/icons/shield.svg";
 import { formatClock } from "../../lib/format";
 import { useNow } from "../../lib/use-now";
 import { usePcStore } from "../../stores/pc";
 import AppLogo from "../AppLogo.vue";
 import LanguageSwitch from "../LanguageSwitch.vue";
+import OrbBackdrop from "../OrbBackdrop.vue";
 import QrTile from "./QrTile.vue";
 
 /** Ready, waiting and ended share one layout, so the code lands where the eye already is. */
@@ -17,178 +23,161 @@ const pc = usePcStore();
 const { t } = useI18n();
 const now = useNow();
 
-const waiting = computed(() => pc.phase === "open");
+/** While a session starts, the block with the pressed button stays. */
+const view = computed<"ready" | "open" | "ended">((shown) =>
+  pc.phase === "starting" ? (shown ?? "ready") : pc.phase,
+);
+const waiting = computed(() => view.value === "open");
+const ended = computed(() => view.value === "ended");
 const left = computed(() => (pc.qr ? pc.qr.expiresAt - now.value : 0));
 const title = computed(() =>
-  waiting.value ? t("waiting.title") : pc.phase === "ended" ? t("ended.title") : t("ready.title"),
+  waiting.value ? t("waiting.title") : ended.value ? t("ended.title") : t("ready.title"),
 );
-const errorBody = computed(() =>
-  pc.error === "not_signed_in" ? t("errors.notSignedInBody") : t("errors.networkBody"),
-);
+/** Both mean that too many sessions were started, not that this PC is offline. */
+const limited = computed(() => pc.error === "not_signed_in" || pc.error === "too_many");
+
+const facts = [
+  { icon: shieldIcon, title: "security.badge" },
+  { icon: noAccountIcon, title: "security.noAccount" },
+  { icon: autoDeleteIcon, title: "security.autoDelete" },
+];
+
+// The pressed button is replaced, so focus would be lost: move it to the new title.
+function focusTitle(block: Element) {
+  block.querySelector("h1")?.focus({ preventScroll: true });
+}
 </script>
 
 <template>
-  <div class="relative flex min-h-dvh flex-col overflow-hidden bg-navy text-navy-foreground">
-    <!-- AnantUI token decorative background utilities -->
-    <div class="bg-anant-glow pointer-events-none absolute inset-0 opacity-60" aria-hidden="true" />
-    <div class="bg-anant-dots pointer-events-none absolute inset-0 opacity-35" aria-hidden="true" />
-
-    <header class="relative z-10 mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-6 py-5 lg:px-12">
-      <div class="flex items-center gap-4">
-        <AppLogo />
-        <Separator orientation="vertical" class="hidden h-5 bg-white/15 sm:block" />
-        <Badge
-          variant="outline"
-          class="hidden border-white/20 bg-white/10 text-white sm:inline-flex"
-        >
-          <ShieldCheck aria-hidden="true" />
-          {{ t("security.badge") }}
-        </Badge>
+  <div class="flex min-h-dvh flex-col bg-background">
+    <header class="border-b bg-card px-4 sm:px-6 lg:px-12">
+      <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 py-3">
+        <AppLogo class="text-navy" />
+        <LanguageSwitch />
       </div>
-      <LanguageSwitch on-dark />
     </header>
 
-    <main
-      class="relative z-10 mx-auto grid w-full max-w-7xl flex-1 items-center gap-12 px-6 pb-14 lg:grid-cols-[1fr_minmax(0,min(32rem,64dvh))] lg:gap-20 lg:px-12"
-    >
-      <div class="animate-anant-rise max-w-xl">
-        <Status
-          v-if="waiting"
-          variant="badge"
-          :tone="pc.connected ? 'success' : 'warning'"
-          :pulse="pc.connected"
-          class="mb-6"
-        >
-          {{ pc.connected ? t("security.badge") : t("active.reconnecting") }}
-        </Status>
+    <main class="relative flex flex-1 items-center px-4 py-6 sm:px-6 lg:px-12">
+      <div class="bg-anant-grid pointer-events-none absolute inset-0 opacity-40" aria-hidden="true" />
 
-        <h1
-          class="text-4xl leading-[1.08] font-semibold tracking-tight text-balance lg:text-5xl xl:text-6xl [&:lang(km)]:leading-[1.5] [&:lang(km)]:tracking-normal lg:[&:lang(km)]:text-5xl"
-        >
-          {{ title }}
-        </h1>
+      <Card class="animate-anant-rise relative mx-auto w-full max-w-6xl gap-0 overflow-hidden py-0">
+        <div class="grid lg:grid-cols-[1fr_auto]">
+          <CardContent class="relative isolate flex flex-col items-start justify-center py-8 sm:px-10 lg:px-14 lg:py-10">
+            <OrbBackdrop :active="waiting || pc.phase === 'starting'" class="-z-10" />
+            <Transition name="swap" mode="out-in" @enter="focusTitle">
+              <div :key="view" class="flex w-full flex-col items-start">
+                <Status
+                  v-if="waiting"
+                  role="status"
+                  variant="badge"
+                  :tone="pc.connected ? 'info' : 'warning'"
+                  :pulse="pc.connected"
+                  class="mb-5 rounded-full px-2.5 data-[tone=warning]:text-warning-foreground"
+                >
+                  {{ pc.connected ? t("waiting.status") : t("active.reconnecting") }}
+                </Status>
 
-        <template v-if="waiting">
-          <ol class="mt-8 space-y-3 text-base text-white/90 lg:text-lg">
-            <li
-              v-for="step in 3"
-              :key="step"
-              class="animate-enter-up flex items-start gap-4 rounded-lg border border-white/12 bg-white/5 px-4 py-3"
-              :style="{ animationDelay: `${(step - 1) * 60}ms` }"
-            >
-              <Badge variant="outline" class="size-7 shrink-0 rounded-full border-white/25 bg-white/10 p-0 text-white tabular-nums">
-                {{ step }}
-              </Badge>
-              <span class="pt-0.5 leading-snug">{{ t(`waiting.step${step}`) }}</span>
-            </li>
-          </ol>
+                <h1
+                  tabindex="-1"
+                  class="text-4xl leading-none font-semibold tracking-tighter text-balance outline-none sm:text-5xl xl:text-6xl [&:lang(km)]:leading-normal [&:lang(km)]:tracking-normal xl:[&:lang(km)]:text-5xl"
+                >
+                  {{ title }}
+                </h1>
 
-          <Alert class="mt-6 border-white/15 bg-white/5 text-white/85 [&>svg]:text-white">
-            <Lock aria-hidden="true" />
-            <AlertDescription class="text-white/85">{{ t("waiting.privacy") }}</AlertDescription>
-          </Alert>
+                <template v-if="waiting">
+                  <ol class="mt-5 w-full max-w-lg" data-reveal-group="all">
+                    <Item v-for="step in 3" :key="step" as="li" size="sm" class="flex-nowrap px-0 py-2">
+                      <ItemMedia>
+                        <Badge variant="secondary" class="size-7 rounded-full p-0 text-sm text-foreground tabular-nums">
+                          {{ step }}
+                        </Badge>
+                      </ItemMedia>
+                      <ItemContent>
+                        <ItemTitle class="text-base">{{ t(`waiting.step${step}`) }}</ItemTitle>
+                      </ItemContent>
+                    </Item>
+                  </ol>
+                  <p class="mt-4 flex max-w-lg items-start gap-2 text-sm leading-relaxed text-foreground/85">
+                    <Lock class="mt-1 size-4 shrink-0 text-success" aria-hidden="true" />
+                    {{ t("waiting.privacy") }}
+                  </p>
+                </template>
+                <p v-else class="mt-5 max-w-md leading-relaxed text-foreground/85" :class="ended ? 'text-base' : 'text-xl'">
+                  {{ ended ? t("ended.body") : t("ready.body") }}
+                </p>
 
-          <Alert v-if="pc.blockedPhone" variant="destructive" class="mt-4 bg-card">
-            <ShieldAlert aria-hidden="true" />
-            <AlertTitle>{{ t("active.blockedTitle") }}</AlertTitle>
-            <AlertDescription>{{ t("active.blockedBody") }}</AlertDescription>
-          </Alert>
+                <Alert v-if="waiting && pc.blockedPhone" variant="destructive" class="animate-anant-rise mt-5 max-w-lg bg-[color-mix(in_oklab,var(--destructive)_8%,var(--card))]">
+                  <ShieldAlert aria-hidden="true" />
+                  <AlertTitle>{{ t("active.blockedTitle") }}</AlertTitle>
+                  <AlertDescription class="opacity-100">{{ t("active.blockedBody") }}</AlertDescription>
+                </Alert>
 
-          <div class="mt-7">
-            <Button
-              variant="ghost"
-              class="text-white/80 hover:bg-white/10 hover:text-white hover:shadow-none"
-              @click="pc.end()"
-            >
-              {{ t("active.end") }}
-            </Button>
-          </div>
-        </template>
-
-        <template v-else>
-          <p class="mt-6 max-w-md text-lg leading-relaxed text-white/80">
-            {{ pc.phase === "ended" ? t("ended.body") : t("ready.body") }}
-          </p>
-
-          <div class="mt-8">
-            <Button
-              variant="saffron"
-              size="lg"
-              class="h-12 px-7 text-base"
-              :loading="pc.phase === 'starting'"
-              @click="pc.start()"
-            >
-              {{ pc.phase === "ended" ? t("ended.start") : t("ready.start") }}
-            </Button>
-          </div>
-
-          <Separator class="my-8 bg-white/15" />
-
-          <ul class="grid gap-5 text-sm text-white/80 sm:grid-cols-3 sm:gap-6">
-            <li class="flex items-start gap-3 sm:flex-col sm:gap-2.5">
-              <span class="flex size-8 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/8 text-white/90">
-                <ShieldCheck class="size-4" aria-hidden="true" />
-              </span>
-              <span class="leading-snug text-pretty">{{ t("security.badge") }}</span>
-            </li>
-            <li class="flex items-start gap-3 sm:flex-col sm:gap-2.5">
-              <span class="flex size-8 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/8 text-white/90">
-                <UserX class="size-4" aria-hidden="true" />
-              </span>
-              <span class="leading-snug text-pretty">{{ t("security.noAccount") }}</span>
-            </li>
-            <li class="flex items-start gap-3 sm:flex-col sm:gap-2.5">
-              <span class="flex size-8 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/8 text-white/90">
-                <Trash2 class="size-4" aria-hidden="true" />
-              </span>
-              <span class="leading-snug text-pretty">{{ t("security.autoDelete") }}</span>
-            </li>
-          </ul>
-        </template>
-
-        <Alert v-if="pc.error" variant="destructive" class="mt-6 bg-card">
-          <ShieldAlert aria-hidden="true" />
-          <AlertTitle>
-            {{ pc.error === "not_signed_in" ? t("errors.not_signed_in") : t("errors.network") }}
-          </AlertTitle>
-          <AlertDescription>{{ errorBody }}</AlertDescription>
-        </Alert>
-      </div>
-
-      <div class="animate-anant-rise mx-auto w-full max-w-md [animation-delay:80ms] lg:max-w-none">
-        <div class="rounded-2xl border border-white/12 bg-white/5 p-4 shadow-dialog sm:p-5">
-          <Reveal :reveal-key="pc.qr?.url ?? pc.phase">
-            <QrTile :url="pc.qr?.url" :remaining="left / 300_000">
-              <Spinner v-if="waiting || pc.phase === 'starting'" class="size-8 text-white" />
-              <div v-else class="flex max-w-48 flex-col items-center gap-3 text-center">
-                <span class="flex size-12 items-center justify-center rounded-full border border-white/15 bg-white/10">
-                  <Lock class="size-5 text-white/75" aria-hidden="true" />
-                </span>
-                <p class="text-sm leading-relaxed text-white/70">{{ t("ready.placeholder") }}</p>
+                <Button v-if="waiting" variant="secondary" class="mt-6" @click="pc.end()">
+                  {{ t("active.end") }}
+                </Button>
+                <Button
+                  v-else
+                  size="lg"
+                  class="group mt-8 h-12 px-6 text-base"
+                  :loading="pc.phase === 'starting'"
+                  @click="pc.start()"
+                >
+                  {{ ended ? t("ended.start") : t("ready.start") }}
+                  <ArrowRight class="transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                </Button>
               </div>
-            </QrTile>
-          </Reveal>
+            </Transition>
 
-          <div class="mt-4 flex min-h-7 justify-center px-2">
-            <p
-              v-if="waiting"
-              class="inline-flex items-center gap-2 text-sm font-medium text-white/80 tabular-nums"
-            >
-              <Clock class="size-4 shrink-0 text-white/70" aria-hidden="true" />
-              <span>
-                {{ left > 0 ? t("waiting.newCode", { time: formatClock(left) }) : t("waiting.preparing") }}
-              </span>
-            </p>
-            <p
-              v-else
-              class="inline-flex items-start gap-2 text-left text-xs leading-relaxed text-white/75"
-            >
-              <ShieldCheck class="mt-0.5 size-4 shrink-0 text-white/75" aria-hidden="true" />
-              <span class="text-balance">{{ t("security.privateNote") }}</span>
+            <Alert v-if="pc.error" variant="destructive" class="animate-anant-rise mt-5 max-w-lg bg-[color-mix(in_oklab,var(--destructive)_8%,var(--card))]">
+              <CircleAlert aria-hidden="true" />
+              <AlertTitle>{{ limited ? t("errors.not_signed_in") : t("errors.network") }}</AlertTitle>
+              <AlertDescription class="opacity-100">
+                {{ limited ? t("errors.notSignedInBody") : t("errors.networkBody") }}
+              </AlertDescription>
+            </Alert>
+          </CardContent>
+
+          <!-- In a narrow window the code comes first: scanning it is the whole task. -->
+          <div
+            class="flex flex-col items-center justify-center gap-4 border-t bg-muted/50 p-6 sm:p-8 lg:border-t-0 lg:border-l lg:p-10"
+            :class="{ 'max-lg:order-first max-lg:border-t-0 max-lg:border-b': waiting }"
+          >
+            <Reveal :reveal-key="pc.qr?.url ?? pc.phase" class="w-full max-w-sm lg:w-[min(32rem,50dvh)] lg:max-w-none">
+              <QrTile :url="pc.qr?.url" :remaining="left / 300_000">
+                <Spinner v-if="waiting || pc.phase === 'starting'" class="size-8 text-primary" />
+                <Empty v-else class="p-0 md:p-0">
+                  <EmptyHeader>
+                    <EmptyMedia variant="icon"><QrCode aria-hidden="true" /></EmptyMedia>
+                    <EmptyDescription>{{ t("ready.placeholder") }}</EmptyDescription>
+                  </EmptyHeader>
+                </Empty>
+              </QrTile>
+            </Reveal>
+            <p v-if="waiting" class="flex items-center gap-2 text-sm font-medium text-muted-foreground tabular-nums">
+              <Clock class="size-4 shrink-0" aria-hidden="true" />
+              {{ left > 0 ? t("waiting.newCode", { time: formatClock(left) }) : t("waiting.preparing") }}
             </p>
           </div>
         </div>
-      </div>
+
+        <CardFooter class="border-t px-0 [.border-t]:pt-0">
+          <ul class="grid w-full md:grid-cols-3" data-reveal-group="all">
+            <Item
+              v-for="fact in facts"
+              :key="fact.title"
+              as="li"
+              class="flex-nowrap rounded-none border-0 border-border px-6 py-4 not-first:max-md:border-t md:not-first:border-l"
+            >
+              <ItemMedia>
+                <img :src="fact.icon" alt="" width="48" height="48" />
+              </ItemMedia>
+              <ItemContent>
+                <ItemTitle class="text-base">{{ t(fact.title) }}</ItemTitle>
+              </ItemContent>
+            </Item>
+          </ul>
+        </CardFooter>
+      </Card>
     </main>
   </div>
 </template>

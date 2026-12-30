@@ -23,15 +23,15 @@ const qr = computed(() => {
 <template>
   <div
     class="relative aspect-square w-full rounded-[7%] p-[8%] transition-colors"
-    :class="qr ? 'bg-white shadow-card' : 'bg-white/5'"
+    :class="qr ? 'bg-white shadow-card' : 'bg-card'"
   >
     <svg class="absolute inset-0 size-full -scale-x-100" viewBox="0 0 100 100" aria-hidden="true">
       <rect
         x="1" y="1" width="98" height="98" rx="6.2"
         fill="none"
-        stroke-width="2"
-        :class="qr ? 'stroke-border' : 'stroke-white/25'"
-        :stroke-dasharray="qr ? undefined : '3 3'"
+        :stroke-width="qr ? 2 : 0.4"
+        :class="qr ? 'stroke-border' : 'stroke-muted-foreground/60'"
+        :stroke-dasharray="qr ? undefined : '1.6 1.6'"
       />
       <rect
         v-if="qr && remaining !== undefined"
@@ -41,7 +41,7 @@ const qr = computed(() => {
         pathLength="100"
         stroke-dasharray="100"
         :stroke-dashoffset="100 - Math.max(0, Math.min(1, remaining)) * 100"
-        class="stroke-saffron transition-[stroke-dashoffset] duration-1000 ease-linear"
+        class="stroke-primary transition-[stroke-dashoffset] duration-1000 ease-linear"
       />
     </svg>
     <svg

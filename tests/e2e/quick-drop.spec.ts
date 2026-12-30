@@ -217,14 +217,16 @@ test("refuses files over the limit and cancels an upload", async ({ pc, newPhone
 test("works in Khmer", async ({ pc, newPhone }, info) => {
   await pc.goto("/");
   await pc.screenshot({ path: info.outputPath("pc-ready.png") });
-  await pc.getByRole("button", { name: "ខ្មែរ" }).click();
+  await pc.getByRole("combobox", { name: "Language" }).click();
+  await pc.getByRole("option", { name: "ខ្មែរ" }).click();
   await expect(pc.locator("html")).toHaveAttribute("lang", "km");
   await pc.getByRole("button", { name: "ចាប់ផ្តើមវគ្គ" }).click();
   const url = await scan(pc);
   await pc.screenshot({ path: info.outputPath("pc-waiting-km.png") });
   const phone = await newPhone();
   await phone.goto(url);
-  await phone.getByRole("button", { name: "ខ្មែរ" }).click();
+  await phone.getByRole("combobox", { name: "Language" }).click();
+  await phone.getByRole("option", { name: "ខ្មែរ" }).click();
   await expect(phone.getByRole("button", { name: "ជ្រើសរើសរូបថត" })).toBeVisible();
   await phone.screenshot({ path: info.outputPath("phone-ready-km.png") });
 });

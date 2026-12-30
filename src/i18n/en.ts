@@ -7,13 +7,14 @@ export default {
     privateNote: "Post‑quantum X‑Wing (ML‑KEM‑768 + X25519) & AES‑256‑GCM",
   },
   ready: {
-    title: "Show files from your phone on this screen",
-    body: "Start a session, scan the code with your phone and pick your files. No login and no cable.",
+    title: "Quick, secure file sharing",
+    body: "Scan to send. Files are deleted when you finish.",
     start: "Start session",
     placeholder: "Your QR code appears here",
   },
   waiting: {
-    title: "Scan to send files to this screen",
+    status: "Waiting for a phone",
+    title: "Scan to send",
     step1: "Open the camera on your phone.",
     step2: "Point it at the code and open the link.",
     step3: "Choose the photos or files to send.",

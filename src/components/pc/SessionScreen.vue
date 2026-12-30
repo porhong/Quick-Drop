@@ -2,14 +2,15 @@
 import {
   Alert, AlertDescription, AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
-  AlertTitle, Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle,
-  Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle,
-  Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemSeparator, ItemTitle,
-  Reveal, Separator, Status, Tooltip, TooltipContent, TooltipTrigger,
+  AlertTitle, Badge, Button, Card, Empty, EmptyDescription, EmptyHeader, EmptyMedia,
+  Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle,
+  Reveal, Status, Tooltip, TooltipContent, TooltipTrigger,
 } from "@anantui/vue";
-import { CircleAlert, Clock, Download, Lock, ShieldAlert, ShieldCheck, Upload } from "@lucide/vue";
+import { CircleAlert, Clock, Download, ShieldAlert } from "@lucide/vue";
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
+import emptyIcon from "../../assets/icons/file.svg";
+import shieldIcon from "../../assets/icons/shield.svg";
 import { errorCode } from "../../lib/errors";
 import { fileIcon } from "../../lib/file-icon";
 import { formatClock, formatSize } from "../../lib/format";
@@ -19,6 +20,7 @@ import { useNow } from "../../lib/use-now";
 import { usePcStore, type ReceivedFile } from "../../stores/pc";
 import AppLogo from "../AppLogo.vue";
 import LanguageSwitch from "../LanguageSwitch.vue";
+import OrbBackdrop from "../OrbBackdrop.vue";
 import FilePreview from "../preview/FilePreview.vue";
 import QrTile from "./QrTile.vue";
 
@@ -47,37 +49,30 @@ async function save(file: ReceivedFile) {
 
 <template>
   <div class="flex min-h-dvh flex-col bg-background">
-    <header class="animate-drop-in sticky top-0 z-10 border-b bg-card/95 backdrop-blur-sm">
-      <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-3 px-6 py-3 lg:px-12">
-        <div class="mr-auto flex items-center gap-3">
-          <AppLogo class="text-navy" />
-          <Separator orientation="vertical" class="hidden h-5 md:block" />
-          <Badge variant="success" class="hidden md:inline-flex">
-            <ShieldCheck aria-hidden="true" />
-            {{ t("security.badge") }}
-          </Badge>
-        </div>
+    <header class="sticky top-0 z-10 border-b bg-card/95 px-4 backdrop-blur-sm sm:px-6 lg:px-12">
+      <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-3 py-3">
+        <AppLogo class="mr-auto text-navy" />
 
         <Status
           variant="badge"
           :tone="pc.connected ? 'success' : 'warning'"
           :pulse="pc.connected"
+          class="h-9 animate-fade-in rounded-full px-3.5 text-sm transition-colors"
+          :class="{ 'text-warning-foreground': !pc.connected }"
         >
           {{ pc.connected ? t("active.phones", { count: pc.phones, max: MAX_PHONES }) : t("active.reconnecting") }}
         </Status>
 
-        <Badge variant="outline" class="gap-1.5 py-1 text-foreground tabular-nums">
+        <Badge variant="outline" class="h-9 animate-fade-in gap-1.5 rounded-full px-3.5 text-sm text-foreground tabular-nums">
           <Clock aria-hidden="true" />
           {{ t("active.timeLeft", { time: formatClock(pc.expiresAt - now) }) }}
         </Badge>
-
-        <Separator orientation="vertical" class="hidden h-5 sm:block" />
 
         <LanguageSwitch />
 
         <AlertDialog>
           <AlertDialogTrigger as-child>
-            <Button variant="secondary" size="sm">{{ t("active.end") }}</Button>
+            <Button variant="secondary">{{ t("active.end") }}</Button>
           </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>
@@ -95,41 +90,64 @@ async function save(file: ReceivedFile) {
       </div>
     </header>
 
-    <div class="mx-auto grid w-full max-w-7xl flex-1 items-start gap-8 px-6 py-8 lg:grid-cols-[1fr_17.5rem] lg:gap-12 lg:px-12">
-      <main>
-        <div class="flex items-center gap-3">
-          <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl">{{ t("active.files") }}</h1>
-          <Badge v-if="pc.files.length" variant="secondary" class="tabular-nums">
-            {{ pc.files.length }}
-          </Badge>
-        </div>
+    <div class="relative flex flex-1 items-start px-4 py-6 sm:px-6 lg:px-12 lg:py-10">
+      <div class="bg-anant-grid pointer-events-none absolute inset-0 opacity-40" aria-hidden="true" />
 
-        <div class="mt-4 space-y-3 empty:hidden">
-          <Alert v-if="pc.blockedPhone" variant="destructive">
-            <ShieldAlert aria-hidden="true" />
-            <AlertTitle>{{ t("active.blockedTitle") }}</AlertTitle>
-            <AlertDescription>{{ t("active.blockedBody") }}</AlertDescription>
-          </Alert>
-          <Alert v-if="pc.damagedFiles" variant="destructive">
-            <ShieldAlert aria-hidden="true" />
-            <AlertDescription>{{ t("active.damaged", pc.damagedFiles) }}</AlertDescription>
-          </Alert>
-          <Alert v-if="saveError" variant="destructive">
-            <CircleAlert aria-hidden="true" />
-            <AlertDescription>{{ saveError }}</AlertDescription>
-          </Alert>
-          <Alert v-if="pc.error" variant="destructive">
-            <CircleAlert aria-hidden="true" />
-            <AlertDescription>{{ t("errors.network") }}. {{ t("errors.networkBody") }}</AlertDescription>
-          </Alert>
-        </div>
+      <Card class="animate-fade-in relative mx-auto w-full max-w-6xl gap-0 py-0">
+        <div class="grid grid-cols-[minmax(0,1fr)] lg:min-h-128 lg:grid-cols-[1fr_auto]">
+          <main class="flex min-w-0 flex-col">
+            <div
+              class="relative isolate overflow-hidden rounded-t-xl px-6 py-8 sm:px-10 lg:rounded-tr-none"
+              :class="pc.files.length ? 'border-b' : 'flex flex-1 flex-col justify-center lg:rounded-bl-xl'"
+            >
+              <OrbBackdrop class="-z-10" />
+              <div class="flex items-center gap-4" :class="pc.files.length ? 'animate-anant-rise' : 'sr-only'">
+                <h1 class="text-4xl leading-none font-semibold tracking-tighter sm:text-5xl [&:lang(km)]:leading-normal [&:lang(km)]:tracking-normal">
+                  {{ t("active.files") }}
+                </h1>
+                <Badge v-if="pc.files.length" :key="pc.files.length" variant="outline" class="animate-in rounded-full bg-card duration-300 ease-spring-bouncy zoom-in-75 px-2.5 py-1 text-sm text-foreground tabular-nums">
+                  {{ pc.files.length }}
+                </Badge>
+              </div>
+              <Empty v-if="!pc.files.length" class="animate-anant-rise">
+                <EmptyHeader>
+                  <EmptyMedia><img :src="emptyIcon" alt="" width="112" height="112" /></EmptyMedia>
+                  <h2 class="text-3xl leading-tight font-semibold tracking-tighter text-balance sm:text-4xl [&:lang(km)]:leading-normal [&:lang(km)]:tracking-normal">
+                    {{ t("active.emptyTitle") }}
+                  </h2>
+                  <EmptyDescription class="text-base text-foreground/85">{{ t("active.emptyBody") }}</EmptyDescription>
+                </EmptyHeader>
+              </Empty>
+            </div>
 
-        <Reveal as-child :reveal-key="pc.files.length > 0 ? 'list' : 'empty'">
-          <Card v-if="pc.files.length" size="sm" class="mt-5 overflow-hidden">
-            <ItemGroup aria-live="polite">
-              <template v-for="(file, idx) in pc.files" :key="file.id">
-                <ItemSeparator v-if="idx > 0" />
-                <Item size="sm" class="animate-enter-up rounded-none border-0">
+            <div class="space-y-3 px-6 py-5 empty:hidden sm:px-10">
+              <Alert v-if="pc.blockedPhone" variant="destructive" class="animate-anant-rise bg-[color-mix(in_oklab,var(--destructive)_8%,var(--card))]">
+                <ShieldAlert aria-hidden="true" />
+                <AlertTitle>{{ t("active.blockedTitle") }}</AlertTitle>
+                <AlertDescription class="opacity-100">{{ t("active.blockedBody") }}</AlertDescription>
+              </Alert>
+              <Alert v-if="pc.damagedFiles" variant="destructive" class="animate-anant-rise bg-[color-mix(in_oklab,var(--destructive)_8%,var(--card))]">
+                <ShieldAlert aria-hidden="true" />
+                <AlertDescription class="opacity-100">{{ t("active.damaged", pc.damagedFiles) }}</AlertDescription>
+              </Alert>
+              <Alert v-if="saveError" variant="destructive" class="animate-anant-rise bg-[color-mix(in_oklab,var(--destructive)_8%,var(--card))]">
+                <CircleAlert aria-hidden="true" />
+                <AlertDescription class="opacity-100">{{ saveError }}</AlertDescription>
+              </Alert>
+              <Alert v-if="pc.error" variant="destructive" class="animate-anant-rise bg-[color-mix(in_oklab,var(--destructive)_8%,var(--card))]">
+                <CircleAlert aria-hidden="true" />
+                <AlertDescription class="opacity-100">{{ t("errors.network") }}. {{ t("errors.networkBody") }}</AlertDescription>
+              </Alert>
+            </div>
+
+            <ItemGroup v-if="pc.files.length" class="py-2 sm:px-6" aria-live="polite">
+              <TransitionGroup name="list" appear>
+                <Item
+                  v-for="file in pc.files"
+                  :key="file.id"
+                  size="sm"
+                  class="rounded-none border-0 border-border transition-colors not-first:border-t hover:bg-accent/60"
+                >
                   <button
                     type="button"
                     class="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-md text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
@@ -139,8 +157,8 @@ async function save(file: ReceivedFile) {
                     <ItemMedia variant="icon">
                       <component :is="fileIcon(file.name)" class="text-primary" aria-hidden="true" />
                     </ItemMedia>
-                    <ItemContent>
-                      <ItemTitle class="w-full truncate">{{ file.name }}</ItemTitle>
+                    <ItemContent class="min-w-0">
+                      <ItemTitle class="block w-full truncate">{{ file.name }}</ItemTitle>
                       <ItemDescription class="tabular-nums">{{ formatSize(file.size) }}</ItemDescription>
                     </ItemContent>
                   </button>
@@ -162,53 +180,33 @@ async function save(file: ReceivedFile) {
                     </Tooltip>
                   </ItemActions>
                 </Item>
-              </template>
+              </TransitionGroup>
             </ItemGroup>
-          </Card>
+          </main>
 
-          <Card v-else class="mt-5">
-            <Empty>
-              <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  <Upload aria-hidden="true" />
-                </EmptyMedia>
-                <EmptyTitle>{{ t("active.emptyTitle") }}</EmptyTitle>
-                <EmptyDescription>{{ t("active.emptyBody") }}</EmptyDescription>
-              </EmptyHeader>
-            </Empty>
-          </Card>
-        </Reveal>
-      </main>
-
-      <aside class="animate-fade-in lg:sticky lg:top-24">
-        <Card>
-          <CardHeader>
-            <CardTitle>{{ t("active.addPhone") }}</CardTitle>
-            <CardDescription v-if="!pc.qr && pc.phones >= MAX_PHONES">
-              {{ t("active.full", { max: MAX_PHONES }) }}
-            </CardDescription>
-          </CardHeader>
-          <CardContent v-if="pc.qr" class="space-y-4">
-            <Reveal :reveal-key="pc.qr.url">
-              <QrTile :url="pc.qr.url" :remaining="qrLeft / 300_000" />
-            </Reveal>
-            <div class="flex items-center justify-center gap-1.5 text-center text-xs font-medium text-muted-foreground tabular-nums">
-              <Clock class="size-3.5" aria-hidden="true" />
-              <span>
-                {{ qrLeft > 0 ? t("waiting.newCode", { time: formatClock(qrLeft) }) : t("waiting.preparing") }}
-              </span>
+          <aside class="rounded-b-xl border-t bg-muted/50 p-6 sm:p-8 lg:w-88 lg:rounded-l-none lg:rounded-r-xl lg:border-t-0 lg:border-l">
+            <div class="mx-auto max-w-xs space-y-4 lg:sticky lg:top-24">
+              <h2 class="text-center text-base font-semibold">{{ t("active.addPhone") }}</h2>
+              <template v-if="pc.qr">
+                <Reveal :reveal-key="pc.qr.url">
+                  <QrTile :url="pc.qr.url" :remaining="qrLeft / 300_000" />
+                </Reveal>
+                <p class="flex items-center justify-center gap-2 text-sm font-medium text-muted-foreground tabular-nums">
+                  <Clock class="size-4 shrink-0" aria-hidden="true" />
+                  {{ qrLeft > 0 ? t("waiting.newCode", { time: formatClock(qrLeft) }) : t("waiting.preparing") }}
+                </p>
+              </template>
+              <p v-else class="text-center text-sm text-muted-foreground">
+                {{ pc.phones >= MAX_PHONES ? t("active.full", { max: MAX_PHONES }) : t("waiting.preparing") }}
+              </p>
+              <p class="flex items-center justify-center gap-2 border-t pt-4 text-sm font-medium">
+                <img :src="shieldIcon" alt="" width="32" height="32" />
+                {{ t("security.badge") }}
+              </p>
             </div>
-            <Separator />
-            <p class="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">
-              <Lock class="mt-0.5 size-3.5 shrink-0 text-success" aria-hidden="true" />
-              <span>{{ t("security.privateNote") }}</span>
-            </p>
-          </CardContent>
-          <CardContent v-else-if="pc.phones < MAX_PHONES">
-            <p class="text-sm text-muted-foreground">{{ t("waiting.preparing") }}</p>
-          </CardContent>
-        </Card>
-      </aside>
+          </aside>
+        </div>
+      </Card>
     </div>
 
     <FilePreview v-model="previewId" :files="pc.files" />

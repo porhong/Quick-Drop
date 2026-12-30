@@ -11,6 +11,17 @@
 :root {
   /* AnantUI's muted gray is 3.7:1 on the canvas; this passes WCAG AA for small text. */
   --muted-foreground: #5c5f69;
+  /* Darker than AnantUI's for the same reason. */
+  --destructive: #be2f4d;
+
+  /* The bright blue of the logo and icons, in place of AnantUI's softer one. */
+  --primary: #1f68f0;
+  --primary-hover: #1a5ada;
+  --primary-active: #1448b8;
+  --accent: #ecf4ff;
+  --accent-foreground: #1448b8;
+  --info: #1f68f0;
+  --ring: #6aaeff;
 }
 
 @theme inline {
@@ -30,10 +41,83 @@
   }
 }
 
+/* AnantUI gives its buttons, inputs and select triggers rounded-lg; here they are all pills. */
+:is(button, input).rounded-lg {
+  border-radius: 9999px;
+}
+
+/* Motion for things that change under the user's hand. Easings come from AnantUI. */
+button:not([role="combobox"]):active {
+  scale: 0.97;
+}
+
+/* One block of content replaces another (mode="out-in"). */
+.swap-enter-active {
+  transition: opacity 0.35s var(--ease-out-quint), transform 0.35s var(--ease-out-quint);
+}
+.swap-leave-active {
+  transition: opacity 0.12s ease, transform 0.12s ease;
+}
+.swap-enter-from {
+  opacity: 0;
+  transform: translateY(12px);
+}
+.swap-leave-to {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+
+/* Rows of a TransitionGroup: new ones rise in, removed ones fade, the rest slide up. */
+.list-enter-active,
+.list-move {
+  transition: opacity 0.3s var(--ease-out-quint), transform 0.3s var(--ease-out-quint);
+}
+.list-leave-active {
+  position: absolute;
+  width: 100%;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+.list-enter-from {
+  opacity: 0;
+  transform: translateY(10px);
+}
+.list-leave-to {
+  opacity: 0;
+  transform: translateX(16px);
+}
+
+/* A block that opens and closes its own space, so what follows does not jump. */
+.fold-enter-active,
+.fold-leave-active {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 0.25s var(--ease-out-quint), margin 0.25s var(--ease-out-quint), opacity 0.2s ease;
+}
+.fold-enter-active > *,
+.fold-leave-active > * {
+  min-height: 0;
+  overflow: hidden;
+}
+.fold-enter-from,
+.fold-leave-to {
+  grid-template-rows: 0fr;
+  margin-block: 0;
+  opacity: 0;
+}
+
+/* Spinners keep turning: they are the only sign that something is loading. */
 @media (prefers-reduced-motion: reduce) {
-  *,
+  *:not(.animate-spin),
   ::before,
   ::after {
+    animation-delay: 0s !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-delay: 0s !important;
     transition-duration: 0.01ms !important;
+  }
+
+  button:active {
+    scale: none !important;
   }
 }

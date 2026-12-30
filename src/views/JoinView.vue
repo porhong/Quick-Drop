@@ -2,16 +2,19 @@
 import {
   Alert, AlertDescription, Badge, Button, Card, CardContent, CardDescription, CardHeader,
   Empty, EmptyContent, EmptyHeader, EmptyMedia,
-  Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemSeparator, ItemTitle,
-  Progress, RevealSwap, Separator, Spinner, Status,
+  Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle,
+  Progress, RevealSwap, Separator, Spinner,
 } from "@anantui/vue";
-import {
-  Check, CircleAlert, Clock, FileUp, Images, Lock, RotateCcw, ShieldAlert, ShieldCheck, X,
-} from "@lucide/vue";
+import { Check, CircleAlert, Clock, FileUp, Images, Lock, RotateCcw, X } from "@lucide/vue";
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
+import alertIcon from "../assets/icons/alert.svg";
+import clockIcon from "../assets/icons/clock.svg";
+import shieldAlertIcon from "../assets/icons/shield-alert.svg";
+import shieldIcon from "../assets/icons/shield.svg";
 import AppLogo from "../components/AppLogo.vue";
 import LanguageSwitch from "../components/LanguageSwitch.vue";
+import OrbBackdrop from "../components/OrbBackdrop.vue";
 import { formatClock, formatSize } from "../lib/format";
 import { captureJoinLink, takeJoinLink } from "../lib/join-link";
 import { MAX_FILE_BYTES, MAX_FILES } from "../lib/limits";
@@ -25,10 +28,11 @@ const photoInput = ref<HTMLInputElement>();
 const fileInput = ref<HTMLInputElement>();
 const maxMb = MAX_FILE_BYTES / 1024 / 1024;
 
-const isSecurityError = computed(
-  () => phone.error === "security" || phone.error === "handshake_rejected",
-);
-const isExpiredError = computed(() => phone.error === "qr_expired");
+const stateIcon = computed(() => {
+  if (phone.phase === "ended") return shieldIcon;
+  if (phone.error === "security" || phone.error === "handshake_rejected") return shieldAlertIcon;
+  return phone.error === "qr_expired" ? clockIcon : alertIcon;
+});
 
 const failure = computed(() => {
   switch (phone.error) {
@@ -82,53 +86,56 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="min-h-dvh bg-background">
-    <div class="mx-auto flex min-h-dvh max-w-lg flex-col px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6">
-      <header class="flex items-center justify-between gap-3 py-4">
+  <div class="relative isolate flex min-h-dvh flex-col bg-background">
+    <div class="bg-anant-grid pointer-events-none absolute inset-0 -z-10 opacity-40" aria-hidden="true" />
+    <header class="border-b bg-card px-4 sm:px-6">
+      <div class="mx-auto flex max-w-lg items-center justify-between gap-3 py-3">
         <AppLogo class="text-navy" />
         <LanguageSwitch />
-      </header>
+      </div>
+    </header>
 
+    <div class="mx-auto flex w-full max-w-lg flex-1 flex-col px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6">
       <main class="flex flex-1 flex-col" aria-live="polite">
         <RevealSwap :swap-key="phone.phase" class="flex flex-1 flex-col">
         <!-- Connecting state -->
         <section v-if="phone.phase === 'joining'" class="my-auto pb-16">
-          <Card>
+          <Card class="relative isolate overflow-hidden">
+            <OrbBackdrop active class="-z-10" />
             <Empty>
               <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  <Spinner class="size-6 text-primary" />
-                </EmptyMedia>
-                <h1 class="text-xl font-semibold tracking-tight">{{ t("phone.joiningTitle") }}</h1>
-                <CardDescription class="text-sm">{{ t("phone.joiningBody") }}</CardDescription>
+                <EmptyMedia><img :src="shieldIcon" alt="" width="96" height="96" /></EmptyMedia>
+                <h1 class="text-3xl leading-tight font-semibold tracking-tighter text-balance [&:lang(km)]:leading-normal [&:lang(km)]:tracking-normal">
+                  {{ t("phone.joiningTitle") }}
+                </h1>
+                <CardDescription class="text-base text-foreground/85">{{ t("phone.joiningBody") }}</CardDescription>
               </EmptyHeader>
               <EmptyContent>
-                <Badge variant="outline">
-                  <Lock class="text-success" aria-hidden="true" />
-                  {{ t("security.badge") }}
-                </Badge>
+                <Spinner class="size-6 text-primary" />
               </EmptyContent>
             </Empty>
           </Card>
         </section>
 
         <!-- Ready / Sending state -->
-        <section v-else-if="phone.phase === 'ready'" class="space-y-4 pt-2">
-          <Card>
+        <section v-else-if="phone.phase === 'ready'" class="space-y-4 pt-4">
+          <Card class="relative isolate overflow-hidden">
+            <OrbBackdrop :active="phone.sending" class="-z-10" />
             <CardHeader>
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <Status variant="badge" tone="success" pulse>
+                <span class="flex items-center gap-2 text-sm font-medium">
+                  <img :src="shieldIcon" alt="" width="32" height="32" />
                   {{ t("security.badge") }}
-                </Status>
-                <Badge variant="outline" class="text-foreground tabular-nums">
+                </span>
+                <Badge variant="outline" class="rounded-full bg-card px-2.5 text-foreground tabular-nums">
                   <Clock aria-hidden="true" />
                   {{ t("active.timeLeft", { time: formatClock(phone.expiresAt - now) }) }}
                 </Badge>
               </div>
-              <h1 class="pt-1 text-2xl font-semibold tracking-tight text-balance">
+              <h1 class="pt-2 text-3xl leading-tight font-semibold tracking-tighter text-balance [&:lang(km)]:leading-normal [&:lang(km)]:tracking-normal">
                 {{ t("phone.readyTitle") }}
               </h1>
-              <CardDescription>
+              <CardDescription class="text-foreground/85">
                 {{ t("phone.readyBody", { files: MAX_FILES, size: maxMb }) }}
               </CardDescription>
             </CardHeader>
@@ -144,19 +151,28 @@ onBeforeUnmount(() => {
             </CardContent>
           </Card>
 
-          <Alert v-if="phone.sending" variant="info">
-            <Lock aria-hidden="true" />
-            <AlertDescription>{{ t("phone.keepOpen") }}</AlertDescription>
-          </Alert>
+          <Transition name="fold">
+            <div v-if="phone.sending">
+              <Alert variant="info">
+                <Lock aria-hidden="true" />
+                <AlertDescription>{{ t("phone.keepOpen") }}</AlertDescription>
+              </Alert>
+            </div>
+          </Transition>
 
-          <Card v-if="phone.outgoing.length" size="sm" class="overflow-hidden">
-            <ItemGroup>
-              <template v-for="(file, idx) in phone.outgoing" :key="file.id">
-                <ItemSeparator v-if="idx > 0" />
-                <Item size="sm" class="animate-enter-up flex-col items-stretch rounded-none border-0" :data-status="file.status">
+          <Card v-if="phone.outgoing.length" size="sm" class="animate-anant-rise overflow-hidden">
+            <ItemGroup class="relative">
+              <TransitionGroup name="list">
+                <Item
+                  v-for="file in phone.outgoing"
+                  :key="file.id"
+                  size="sm"
+                  class="flex-col flex-nowrap items-stretch rounded-none border-0 border-border not-first:border-t"
+                  :data-status="file.status"
+                >
                   <div class="flex items-center gap-2.5">
-                    <ItemContent>
-                      <ItemTitle class="w-full truncate">{{ file.name }}</ItemTitle>
+                    <ItemContent class="min-w-0">
+                      <ItemTitle class="block w-full truncate">{{ file.name }}</ItemTitle>
                       <ItemDescription
                         class="flex items-center gap-1.5 text-xs font-medium tabular-nums"
                         :class="{
@@ -164,7 +180,7 @@ onBeforeUnmount(() => {
                           'text-success': file.status === 'done',
                         }"
                       >
-                        <Check v-if="file.status === 'done'" class="size-3.5 shrink-0" aria-hidden="true" />
+                        <Check v-if="file.status === 'done'" class="size-3.5 shrink-0 animate-in duration-300 ease-spring-bouncy zoom-in-0" aria-hidden="true" />
                         <CircleAlert v-else-if="file.status === 'failed'" class="size-3.5 shrink-0" aria-hidden="true" />
                         <Spinner
                           v-else-if="file.status === 'uploading' || file.status === 'encrypting'"
@@ -204,34 +220,21 @@ onBeforeUnmount(() => {
                     :aria-label="file.name"
                   />
                 </Item>
-              </template>
+              </TransitionGroup>
             </ItemGroup>
           </Card>
         </section>
 
         <!-- Ended / Error state -->
         <section v-else class="my-auto pb-16">
-          <Card>
+          <Card class="relative isolate overflow-hidden">
+            <OrbBackdrop class="-z-10" />
             <CardHeader>
-              <div
-                class="flex size-10 items-center justify-center rounded-lg border"
-                :class="
-                  phone.phase === 'ended'
-                    ? 'bg-muted text-foreground'
-                    : isSecurityError
-                      ? 'border-destructive/25 bg-destructive/10 text-destructive'
-                      : 'bg-accent text-primary'
-                "
-              >
-                <ShieldCheck v-if="phone.phase === 'ended'" class="size-5" aria-hidden="true" />
-                <ShieldAlert v-else-if="isSecurityError" class="size-5" aria-hidden="true" />
-                <Clock v-else-if="isExpiredError" class="size-5" aria-hidden="true" />
-                <CircleAlert v-else class="size-5" aria-hidden="true" />
-              </div>
-              <h1 class="pt-1 text-2xl font-semibold tracking-tight text-balance">
+              <img :src="stateIcon" alt="" width="88" height="88" />
+              <h1 class="pt-2 text-3xl leading-tight font-semibold tracking-tighter text-balance [&:lang(km)]:leading-normal [&:lang(km)]:tracking-normal">
                 {{ phone.phase === "ended" ? t("phone.endedTitle") : failure.title }}
               </h1>
-              <CardDescription v-if="phone.phase === 'ended' || failure.body" class="text-sm leading-relaxed">
+              <CardDescription v-if="phone.phase === 'ended' || failure.body" class="text-base leading-relaxed text-foreground/85">
                 {{ phone.phase === "ended" ? t("phone.endedBody") : failure.body }}
               </CardDescription>
             </CardHeader>
@@ -240,7 +243,7 @@ onBeforeUnmount(() => {
               <Separator />
               <div>
                 <h2 class="text-base font-semibold">{{ t("phone.scanAgain") }}</h2>
-                <p class="mt-1 text-sm text-muted-foreground">{{ t("phone.scanHint") }}</p>
+                <p class="mt-1 text-sm text-foreground/85">{{ t("phone.scanHint") }}</p>
               </div>
             </CardContent>
           </Card>

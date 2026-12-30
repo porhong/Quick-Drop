@@ -1,34 +1,33 @@
 <script setup lang="ts">
-import { Button, ButtonGroup } from "@anantui/vue";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@anantui/vue";
+import { computed } from "vue";
 import { useI18n } from "vue-i18n";
+import enFlag from "../assets/flags/en.svg";
+import kmFlag from "../assets/flags/km.svg";
 import { setLocale, type Locale } from "../i18n";
 
-defineProps<{ onDark?: boolean }>();
 const { t, locale } = useI18n();
-const options: Array<{ value: Locale; label: string }> = [
-  { value: "en", label: "English" },
-  { value: "km", label: "ខ្មែរ" },
+// Images, because Windows does not draw flag emoji.
+const options: Array<{ value: Locale; label: string; flag: string }> = [
+  { value: "en", label: "English", flag: enFlag },
+  { value: "km", label: "ខ្មែរ", flag: kmFlag },
 ];
+const current = computed(() => options.find((option) => option.value === locale.value)!);
 </script>
 
 <template>
-  <ButtonGroup :aria-label="t('language')">
-    <Button
-      v-for="option in options"
-      :key="option.value"
-      type="button"
-      size="sm"
-      :variant="onDark ? 'ghost' : locale === option.value ? 'secondary' : 'outline'"
-      :lang="option.value"
-      :aria-pressed="locale === option.value"
-      :class="
-        onDark
-          ? 'border border-white/15 bg-white/5 text-white/75 hover:bg-white/10 hover:text-white hover:shadow-none aria-pressed:bg-white/18 aria-pressed:text-white'
-          : undefined
-      "
-      @click="setLocale(option.value)"
-    >
-      {{ option.label }}
-    </Button>
-  </ButtonGroup>
+  <Select :model-value="locale" :items="options" @update:model-value="setLocale($event as Locale)">
+    <SelectTrigger :aria-label="t('language')" class="h-9 w-36 px-3">
+      <SelectValue>
+        <img :src="current.flag" alt="" width="21" height="14" class="rounded-[2px] ring-1 ring-black/10" />
+        <span :lang="current.value">{{ current.label }}</span>
+      </SelectValue>
+    </SelectTrigger>
+    <SelectContent align="end">
+      <SelectItem v-for="option in options" :key="option.value" :value="option.value" :lang="option.value">
+        <img :src="option.flag" alt="" width="21" height="14" class="rounded-[2px] ring-1 ring-black/10" />
+        {{ option.label }}
+      </SelectItem>
+    </SelectContent>
+  </Select>
 </template>
