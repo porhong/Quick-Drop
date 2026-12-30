@@ -4,7 +4,7 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, Badge, Button, Card, CardContent, CardDescription, CardHeader,
   Empty, EmptyContent, EmptyHeader, EmptyMedia,
   Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle,
-  Progress, RevealSwap, Separator, Spinner,
+  Progress, RevealSwap, Spinner,
 } from "@anantui/vue";
 import { Check, CircleAlert, Clock, Lock, RotateCcw, TimerReset, Trash2, X } from "@lucide/vue";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
@@ -17,6 +17,7 @@ import AppFooter from "../components/AppFooter.vue";
 import AppLogo from "../components/AppLogo.vue";
 import LanguageSwitch from "../components/LanguageSwitch.vue";
 import OrbBackdrop from "../components/OrbBackdrop.vue";
+import ScanCode from "../components/phone/ScanCode.vue";
 import ShareMenu from "../components/phone/ShareMenu.vue";
 import { formatClock, formatSize } from "../lib/format";
 import { useItemName } from "../lib/item-name";
@@ -41,7 +42,7 @@ const stateIcon = computed(() => {
 const failure = computed(() => {
   switch (phone.error) {
     case "qr_expired":
-      return { title: t("errors.qr_expired"), body: "" };
+      return { title: t("errors.qr_expired"), body: t("phone.endedBody") };
     case "session_full":
       return { title: t("errors.session_full"), body: t("errors.fullBody") };
     case "security":
@@ -125,7 +126,7 @@ onBeforeUnmount(() => {
       <main class="flex flex-1 flex-col" aria-live="polite">
         <RevealSwap :swap-key="phone.phase" class="flex flex-1 flex-col">
         <!-- Connecting state -->
-        <section v-if="phone.phase === 'joining'" class="my-auto pb-16">
+        <section v-if="phone.phase === 'joining'" class="pt-4 pb-16">
           <Card class="relative isolate overflow-hidden">
             <OrbBackdrop active class="-z-10" />
             <Empty>
@@ -290,7 +291,7 @@ onBeforeUnmount(() => {
         </section>
 
         <!-- Ended / Error state -->
-        <section v-else class="my-auto pb-16">
+        <section v-else class="pt-4 pb-16">
           <Card class="relative isolate overflow-hidden">
             <OrbBackdrop class="-z-10" />
             <CardHeader>
@@ -298,18 +299,12 @@ onBeforeUnmount(() => {
               <h1 class="pt-2 text-3xl leading-tight font-semibold tracking-tighter text-balance [&:lang(km)]:leading-normal [&:lang(km)]:tracking-normal">
                 {{ phone.phase === "ended" ? t("phone.endedTitle") : failure.title }}
               </h1>
-              <CardDescription v-if="phone.phase === 'ended' || failure.body" class="text-base leading-relaxed text-foreground/85">
+              <CardDescription class="text-base leading-relaxed text-foreground/85">
                 {{ phone.phase === "ended" ? t("phone.endedBody") : failure.body }}
               </CardDescription>
             </CardHeader>
 
-            <CardContent v-if="phone.phase === 'error'" class="space-y-4">
-              <Separator />
-              <div>
-                <h2 class="text-base font-semibold">{{ t("phone.scanAgain") }}</h2>
-                <p class="mt-1 text-sm text-foreground/85">{{ t("phone.scanHint") }}</p>
-              </div>
-            </CardContent>
+            <CardContent><ScanCode /></CardContent>
           </Card>
         </section>
         </RevealSwap>

@@ -31,6 +31,13 @@ export function parseJoinHash(hash: string): JoinLink | null {
   }
 }
 
+/** Reads a scanned code. Only a join link of this same site counts. */
+export function parseJoinUrl(text: string, origin: string): JoinLink | null {
+  if (!URL.canParse(text)) return null;
+  const url = new URL(text);
+  return url.origin === origin && url.pathname === "/join" ? parseJoinHash(url.hash) : null;
+}
+
 let captured: JoinLink | null = null;
 
 /**

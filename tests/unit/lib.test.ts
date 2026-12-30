@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { randomBytes, toHex } from "../../src/crypto/bytes";
 import { detectKind, safeFileName } from "../../src/lib/file-kind";
 import { formatClock } from "../../src/lib/format";
-import { buildJoinUrl, parseJoinHash } from "../../src/lib/join-link";
+import { buildJoinUrl, parseJoinHash, parseJoinUrl } from "../../src/lib/join-link";
 import { singleFlight } from "../../src/lib/single-flight";
 import en from "../../src/i18n/en";
 import km from "../../src/i18n/km";
@@ -39,6 +39,16 @@ describe("join link", () => {
     const url = new URL(buildJoinUrl("https://drop.example", link));
     expect(url.pathname + url.search).toBe("/join");
     expect(parseJoinHash(url.hash)).toEqual({ ...link, token: toHex(link.token) });
+  });
+  it("accepts a scanned code only for this site's join page", () => {
+    const site = "https://drop.example";
+    const link = { token: randomBytes(32), secret: randomBytes(32), fingerprint: randomBytes(32) };
+    const url = buildJoinUrl(site, link);
+    expect(parseJoinUrl(url, site)).toEqual({ ...link, token: toHex(link.token) });
+    expect(parseJoinUrl(url, "https://other.example")).toBeNull();
+    expect(parseJoinUrl(url.replace("/join", "/about"), site)).toBeNull();
+    expect(parseJoinUrl(`${site}/join`, site)).toBeNull();
+    expect(parseJoinUrl("WIFI:S:Office;;", site)).toBeNull();
   });
   it("rejects damaged links", () => {
     expect(parseJoinHash("")).toBeNull();

@@ -150,14 +150,13 @@ export default {
   phone: {
     joiningTitle: "Connecting securely",
     joiningBody: "Keep this page open.",
-    readyTitle: "Connected to the meeting room PC",
+    readyTitle: "Connected to the PC",
     readyBody: "Choose what to share. Up to {files} items, {size} MB each.",
     listTitle: "Your items",
     keepOpen: "Keep this page open until sending is finished.",
     endedTitle: "This session has ended",
-    endedBody: "To send more files, scan a new code on the meeting room PC.",
-    scanAgain: "Scan again",
-    scanHint: "Open your phone’s camera and point it at the code on the meeting room PC.",
+    endedBody: "To share more, scan a new code on the PC.",
+    scanHint: "Allow the camera in your browser settings, or scan the code with your phone’s camera app.",
     status: {
       queued: "Waiting",
       encrypting: "Encrypting",
@@ -168,6 +167,14 @@ export default {
     retry: "Retry {name}",
     cancel: "Cancel {name}",
     clear: "Remove {name} from the list",
+  },
+  scan: {
+    button: "Scan QR code",
+    hint: "Point the camera at the code on the PC.",
+    view: "Camera view",
+    wrong: "This is not a Q Drop code",
+    blocked: "Camera access is blocked",
+    unavailable: "The camera is not available",
   },
   check: {
     title: "Quick security check",
@@ -218,7 +225,7 @@ export default {
     },
     device: {
       title: "What stays on your device",
-      body: "Your browser saves your language and an anonymous sign-in. Files downloaded to the PC stay there until someone deletes them, and copied text can stay in its clipboard.",
+      body: "Your browser saves your language and an anonymous sign-in. Files downloaded to the PC stay there until someone deletes them, and copied text can stay in its clipboard. If you scan a code on this site, the camera picture is checked on your phone and is never saved or sent.",
     },
     time: {
       title: "How long we keep it",

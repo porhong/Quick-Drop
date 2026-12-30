@@ -4,7 +4,7 @@
  */
 export interface NoteField {
   key: string;
-  /** Covered on the PC until someone shows it: meeting room screens are often shared. */
+  /** Covered on the PC until someone shows it: its screen is often shared. */
   hidden?: boolean;
   optional?: boolean;
   multiline?: boolean;

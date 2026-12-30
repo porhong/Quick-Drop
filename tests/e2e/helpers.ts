@@ -80,7 +80,7 @@ export async function startSession(pc: Page): Promise<string> {
 export async function connect(pc: Page, phone: Page): Promise<string> {
   const url = await startSession(pc);
   await phone.goto(url);
-  await expect(phone.getByRole("heading", { name: "Connected to the meeting room PC" })).toBeVisible();
+  await expect(phone.getByRole("heading", { name: "Connected to the PC" })).toBeVisible();
   return url;
 }
 

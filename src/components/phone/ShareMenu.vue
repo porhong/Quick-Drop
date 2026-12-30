@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Button, Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@anantui/vue";
+import { Button } from "@anantui/vue";
 import { Plus } from "@lucide/vue";
 import { ref } from "vue";
 import { useI18n } from "vue-i18n";
@@ -15,6 +15,7 @@ import wifiIcon from "../../assets/icons/share-wifi.svg";
 import { MAX_FILE_BYTES, MAX_FILES } from "../../lib/limits";
 import type { NoteType } from "../../lib/note";
 import { usePhoneStore } from "../../stores/phone";
+import BottomSheet from "./BottomSheet.vue";
 import NoteDialog from "./NoteDialog.vue";
 import ShareGrid from "./ShareGrid.vue";
 
@@ -70,23 +71,14 @@ function pick(event: Event) {
     </div>
   </Transition>
 
-  <!-- A bottom sheet on a phone, and a popup in the middle of a wider screen. -->
-  <Sheet v-model:open="open">
-    <SheetContent
-      side="bottom"
-      :show-close-button="false"
-      class="max-h-[90dvh] overflow-y-auto rounded-t-3xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:inset-0 sm:m-auto sm:h-fit sm:w-full sm:max-w-md sm:rounded-2xl sm:border sm:p-6"
-      @close-auto-focus="(event: Event) => { if (note) event.preventDefault(); }"
-    >
-      <span class="mx-auto -mt-1 h-1.5 w-10 shrink-0 rounded-full bg-border sm:hidden" aria-hidden="true" />
-      <SheetHeader class="p-0">
-        <SheetTitle class="text-xl">{{ t("share.more") }}</SheetTitle>
-        <SheetDescription>{{ t("phone.readyBody", { files: MAX_FILES, size: MAX_FILE_BYTES / 1024 / 1024 }) }}</SheetDescription>
-      </SheetHeader>
-      <ShareGrid :choices="choices" @choose="open = false" />
-      <Button variant="secondary" size="lg" @click="open = false">{{ t("share.cancel") }}</Button>
-    </SheetContent>
-  </Sheet>
+  <BottomSheet
+    v-model:open="open"
+    :title="t('share.more')"
+    :description="t('phone.readyBody', { files: MAX_FILES, size: MAX_FILE_BYTES / 1024 / 1024 })"
+    @close-auto-focus="(event: Event) => { if (note) event.preventDefault(); }"
+  >
+    <ShareGrid :choices="choices" @choose="open = false" />
+  </BottomSheet>
 
   <!-- Outside the sheet, because they are still needed after it closes. -->
   <input ref="photoInput" type="file" accept="image/*,video/*" multiple hidden data-testid="photos" @change="pick" />

@@ -128,7 +128,7 @@ test("a code works once, and a fresh one replaces it", async ({ pc, newPhone }, 
   await expect(first.getByRole("heading", { name: /Connected/ })).toBeVisible();
   await second.goto(url);
   await expect(second.getByRole("heading", { name: /expired or was already used/ })).toBeVisible();
-  await expect(second.getByRole("heading", { name: "Scan again" })).toBeVisible();
+  await expect(second.getByRole("button", { name: "Scan QR code" })).toBeVisible();
   await second.screenshot({ path: info.outputPath("phone-expired.png") });
 
   const fresh = await scan(pc);
