@@ -66,6 +66,8 @@ function statusText(file: OutgoingFile): string {
   return t(`phone.status.${file.status}`, { progress: file.progress });
 }
 
+const sharing = computed(() => phone.outgoing.length > 0);
+
 const left = computed(() => phone.expiresAt - now.value);
 const endingSoon = computed(() => left.value > 0 && left.value <= ENDING_SOON_MS);
 
@@ -156,15 +158,18 @@ onBeforeUnmount(() => {
                   {{ t("active.timeLeft", { time: formatClock(phone.expiresAt - now) }) }}
                 </Badge>
               </div>
-              <h1 class="pt-2 text-3xl leading-tight font-semibold tracking-tighter text-balance [&:lang(km)]:leading-normal [&:lang(km)]:tracking-normal">
+              <h1
+                class="pt-2 leading-tight font-semibold tracking-tighter text-balance [&:lang(km)]:leading-normal [&:lang(km)]:tracking-normal"
+                :class="sharing ? 'text-2xl' : 'text-3xl'"
+              >
                 {{ t("phone.readyTitle") }}
               </h1>
-              <CardDescription class="text-foreground/85">
+              <CardDescription v-if="!sharing" class="text-foreground/85">
                 {{ t("phone.readyBody", { files: MAX_FILES, size: maxMb }) }}
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <ShareMenu />
+              <ShareMenu :compact="sharing" />
             </CardContent>
           </Card>
 
@@ -190,7 +195,11 @@ onBeforeUnmount(() => {
             </div>
           </Transition>
 
-          <Card v-if="phone.outgoing.length" size="sm" class="animate-anant-rise overflow-hidden">
+          <Card v-if="sharing" size="sm" class="animate-anant-rise overflow-hidden">
+            <CardHeader class="flex items-center gap-2">
+              <h2 class="text-base font-semibold">{{ t("phone.listTitle") }}</h2>
+              <Badge variant="outline" class="rounded-full px-2 text-foreground tabular-nums">{{ phone.outgoing.length }}</Badge>
+            </CardHeader>
             <ItemGroup class="relative">
               <TransitionGroup name="list">
                 <Item

@@ -37,6 +37,7 @@ const km: typeof en = {
     failed: "មិនអាចចម្លងបាន។ សូមស្កេនកូដ QR",
   },
   share: {
+    more: "ចែករំលែកបន្ថែម",
     types: {
       photos: "រូបថត",
       camera: "កាមេរ៉ា",
@@ -160,6 +161,7 @@ const km: typeof en = {
     // The word joiner stops browsers from breaking the line inside "កុំព្យូទ័រ".
     readyTitle: "បានភ្ជាប់ទៅកុំ\u2060ព្យូទ័រក្នុងបន្ទប់ប្រជុំ",
     readyBody: "ជ្រើសរើសអ្វីដែលអ្នកចង់ចែករំលែក។ អតិបរមា {files} ធាតុ ហើយធាតុនីមួយៗមិនលើស {size} MB។",
+    listTitle: "ធាតុរបស់អ្នក",
     keepOpen: "សូមកុំបិទទំព័រនេះ រហូតដល់ផ្ញើរួចរាល់។",
     endedTitle: "វគ្គចែករំលែកបានបញ្ចប់",
     endedBody: "ដើម្បីផ្ញើបន្ថែម សូមស្កេនកូដ QR ថ្មីនៅលើកុំព្យូទ័រក្នុងបន្ទប់ប្រជុំ។",

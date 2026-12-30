@@ -29,6 +29,7 @@ export default {
     failed: "Could not copy. Scan the code",
   },
   share: {
+    more: "Share more",
     types: {
       photos: "Photos",
       camera: "Camera",
@@ -151,6 +152,7 @@ export default {
     joiningBody: "Keep this page open.",
     readyTitle: "Connected to the meeting room PC",
     readyBody: "Choose what to share. Up to {files} items, {size} MB each.",
+    listTitle: "Your items",
     keepOpen: "Keep this page open until sending is finished.",
     endedTitle: "This session has ended",
     endedBody: "To send more files, scan a new code on the meeting room PC.",

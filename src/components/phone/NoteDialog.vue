@@ -9,7 +9,7 @@ import { useI18n } from "vue-i18n";
 import { createNote, noteFields, webAddress, type NoteType } from "../../lib/note";
 
 const type = defineModel<NoteType | null>({ required: true });
-const emit = defineEmits<{ send: [file: File] }>();
+const emit = defineEmits<{ send: [file: File]; closeAutoFocus: [event: Event] }>();
 const { t } = useI18n();
 
 /** What is typed stays in this component, and is cleared as soon as the dialog closes. */
@@ -54,7 +54,11 @@ function send() {
 <template>
   <Dialog :open="type !== null" @update:open="(open: boolean) => { if (!open) type = null; }">
     <!-- Near the top on a phone, so the keyboard does not cover it. -->
-    <DialogContent :show-close-button="false" class="rounded-xl max-sm:top-4 max-sm:translate-y-0 sm:max-w-md">
+    <DialogContent
+      :show-close-button="false"
+      class="rounded-xl max-sm:top-4 max-sm:translate-y-0 sm:max-w-md"
+      @close-auto-focus="(event: Event) => emit('closeAutoFocus', event)"
+    >
       <DialogHeader class="pr-0">
         <DialogTitle>{{ t(`share.types.${last}`) }}</DialogTitle>
         <DialogDescription>{{ t(hasSecret ? "share.hiddenBody" : "share.body") }}</DialogDescription>
